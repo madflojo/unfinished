@@ -202,6 +202,7 @@ The following edits preview by default. Repeat the same request with `--apply TO
 | `objective unlink --objective ID --item ID` | Keep the registration. Require `--remove-required` in both requests to detach a specifically required item. |
 | `objective mode --objective ID --mode all\|specific` | Replace the condition under an exclusive lock. Entering Specific starts with no required members. All requires every linked PR. |
 | `objective require --objective ID --item ID` or `objective optional --objective ID --item ID` | Change one linked role in Specific mode. Preserve unrelated edits. |
+| `cleanup --release ID` | Preview the entire hold offline. Confirm with `cleanup --release ID --apply TOKEN`. Reject selectors and inspection flags. Release only the hold, even if a PR reopened. Report the release without deletion counts. A stale confirmation exits 4. |
 | `cleanup [SELECTORS]` | Preview expired standalone PRs and whole objectives using the [status selectors](#scope-and-pages). Omit selectors for the full registry. Apply with the same selectors and `--apply TOKEN`. Never contact GitHub or override retention. |
 | `clear --repo HOST/OWNER/REPO` | Remove local PR data for that repository. Preview all affected records and retained identifiers. Never change GitHub. |
 

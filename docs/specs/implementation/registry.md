@@ -87,7 +87,9 @@ For local inspection, use a fresh read transaction. Let the cleanup preview list
 
 In the deletion transaction, verify the reservation and record the committed counts against its ID atomically with deletion. Remove target identifiers from the committed marker. A fresh reader can confirm that operation from this receipt. Store only the operation ID, counts and commit time in a receipt. Expire it after the configured retention period. A missing receipt alone proves nothing.
 
-An outstanding reservation blocks automatic replay across restarts. A new manual preview identifies held records. Require a fresh preview that covers the entire original reservation. Bind its operation ID and exact target generations to the new confirmation. Reject partial overlap before any write and preserve every hold. Revalidate all targets under lock. If the original group no longer qualifies, leave it held for explicit reconciliation. Invalidate the old operation ID in the same transaction so a delayed writer cannot reuse it. On confirmed rollback, release only the matching reservation in a separate transaction. If evidence remains inconclusive, keep the original outcome unknown.
+An uncertain reservation holds the entire batch across restarts. It never expires. Neither automatic cleanup nor a new purge can replace it. After a confirmed rollback, the original writer can release its own reservation. Otherwise, require [explicit release](cli-contract.md#accept-work-and-edit-registrations).
+
+Bind the release preview to the registry, operation ID, reservation version and complete original target set. Recheck the reservation under lock. Reject partial, stale or committed reservations without changing any hold. A reopened PR or changed membership cannot prevent release of the original hold. Atomically invalidate the operation ID and remove only the hold. A delayed writer must fail its reservation check. Preserve all items, objectives and history. Release never proves the outcome of an earlier deletion. Any future purge must select eligible records again.
 
 ## Service interfaces
 
@@ -122,7 +124,7 @@ type WriteTx interface {
     SaveAcceptances([]tracking.Receipt) error
     ClearRepository(ClearSelection) error
     ReserveCleanup(CleanupSelection) (string, error)
-    ReleaseCleanup(string) error
+    ReleaseCleanup(ReleaseRequest) error
     Purge(CleanupRequest) (CleanupCounts, error)
 }
 ```
@@ -138,7 +140,7 @@ type WriteTx interface {
 | `SaveAcceptances` | Apply only newly accepted receipts from the validated batch. Never replace the entire PR. |
 | `ClearRepository` | Apply the [repository clearing rules](#clear-and-purge) independently of expiry. |
 | `ReserveCleanup` | Reserve a validated nonempty selection in a separate update. Use the operation ID only after commit. |
-| `ReleaseCleanup` | Release the caller’s own operation ID after confirmed rollback. Reject a stale or superseded ID. |
+| `ReleaseCleanup` | Validate the original writer’s confirmed rollback or a confirmed full release preview. Clear only the matching hold. |
 | `Purge` | Supply the operation ID, frozen selection and automatic or confirmed manual mode. Enforce [batch guards](#recover-a-cleanup). Return provisional item and objective counts. |
 
 Invoke a callback at most once. Do not let handles escape, nest transactions, wait for input or call a provider inside a callback. On callback error, roll back. Never retry a callback automatically. Use the supplied context for all database work. Return a [sentinel error](../../../architecture/README.md#engineering-principles) for each condition that requires distinct caller action.
@@ -213,7 +215,7 @@ For cleanup, reopen an optional PR after selecting an expired objective. Under t
 
 ### Required checks before adoption
 
-Interrupt cleanup after reservation, during deletion and after commit. From another process, inspect the reservation or receipt and repeat status. Verify that no held target is deleted twice. Supersede a reservation through a new preview and reject a delayed writer with the old ID. Reserve A and B together. Confirm only A and verify that both holds survive a restart. Lose output after a successful commit and find the receipt without its ID. Exercise stale batches, receipt expiry and concurrent membership edits before enabling cleanup.
+Interrupt cleanup after reservation, during deletion and after commit. From another process, inspect the reservation or receipt and repeat status. Verify that no held target is deleted twice. After the retention period, verify the hold still exists. Reopen one member, explicitly release the hold, and reject a delayed writer with the old ID. Verify no records were deleted. Reserve A and B together. Confirm only A and verify that both holds survive a restart. Lose output after a successful commit and find the receipt without its ID. Exercise stale batches, receipt expiry and concurrent membership edits before enabling cleanup.
 
 The maintainer must run the shared contract with the actual adapter and an external Go caller. Verify read-only snapshots during a concurrent write, duplicate registration across processes, session reuse, all edit variants, stale clear previews, rejection of altered targets and cross-registry tokens without writes, complete objective cleanup, bounded paging across restarts and recovery of an uncertain commit. Exercise cancellation, migrations and failure during rollback. Verify that a caller receives only its own committed IDs during concurrent refreshes. Test all three empty selection reasons. Unlink a placeholder and verify that its private matching key still supports reconnection without exposing the cleared PR. Measure acknowledgment latency during large objective edits, lock delay and memory at thousands of active items on each supported platform.
 

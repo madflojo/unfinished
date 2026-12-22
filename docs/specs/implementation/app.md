@@ -54,7 +54,7 @@ The result is `partial` with `committed` writes. Two PRs were selected, one comp
 | Offline status, list, show, pending, history or page | Use `View` and `Page`. Preserve known gaps and timestamps. Offline status counts zero new changes. Reject an unreconstructable cursor with `restart_page`. |
 | Acknowledge | Deduplicate in request order. Load all IDs and call `tracking.Acknowledge` in `View` for preview or `Update` for apply. Save only newly accepted receipts. Return every classification. One invalid ID rejects the batch. |
 | Create objective | Call `CreateObjective` in one update. Return the ID only after commit. |
-| Move, change monitoring, edit membership, replace a condition, clear data or run manual cleanup | Preview in `View`. Issue a token only on the final unchanged page. Recheck the reviewed request and versions in `Update` under the [operation’s lock](registry.md#edit-methods). Preserve unrelated edits. Apply [deletion guards](registry.md#clear-and-purge) for clear and retention cleanup. |
+| Move, change monitoring, edit membership, replace a condition, clear data, release a hold or run manual cleanup | Preview in `View`. Issue a token only on the final unchanged page. Recheck the reviewed request and versions in `Update` under the [operation’s lock](registry.md#edit-methods). Preserve unrelated edits. Apply [deletion guards](registry.md#clear-and-purge) for clear and retention cleanup. |
 | Resume a closed PR | Preview offline. Validate the apply token before fetching and again under lock. Commit verified lifecycle and monitoring together. Only a verified reopening restores activity. A stale apply returns conflict. |
 
 ### Which observation wins?
@@ -192,3 +192,5 @@ Exercise offline reads first, then registration and refresh, then acceptance and
   - **Resolution** — The project owner approved [one deferred retry](#retry-budget) for conflicting observations. Reuse identical complete evidence without retrying. Measure the cost under [NFR-001](../../prds/001-unfinished.md#nfr-001).
 - [x] **Q-002 — Which invocation should start retention cleanup?**
   - **Resolution** — The owner chose full and scoped refreshes plus a manual option. See [retention cleanup](#retention-cleanup). The exact command syntax remains draft.
+- [x] **Q-003 — When does an uncertain cleanup hold expire?**
+  - **Resolution** — The owner chose [explicit reconciliation](registry.md#recover-a-cleanup). A caller can inspect and release the hold without deleting any records. No timeout releases it.
