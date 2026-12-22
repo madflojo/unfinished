@@ -27,7 +27,7 @@ This draft follows the [Go layout](project-layout.md#implementation-map), [trans
 
 ### Refresh a selection
 
-1. Validate the action and options. In one `Store.View`, call `Select` with the intersection of all selectors. Resolve explicit IDs before any network call. Reject unknown IDs. For a valid empty selection, return the registry’s reason without fetching.
+1. Validate the action and options. In one `Store.View`, call `Select` with the intersection of all selectors. Resolve explicit IDs before any network call. Reject unknown IDs. For a valid empty selection, skip the fetch and preserve the registry’s reason. See the [proposed cleanup trigger](#proposed-cleanup-trigger) before returning.
 2. Freeze the registry identity and each active target’s ID, reference, generation and evidence revision. Include active placeholders and optional members. Release the snapshot. An inactive row requested for display never enters the fetch count.
 3. For each target, call `source.Reader.Read` outside the transaction. Use only the selected reference. Validate [identity and coverage](source.md#coverage-and-validation). Treat remote text as data. It cannot choose credentials, sessions, commands or additional targets.
 4. Inside one `Store.Update` per PR, call `LoadItem`. Check the registry, generation, identity, monitoring state, original selectors and evidence revision again. Handle stale results [before evaluation](#failure-cases). Use current acceptances and membership even if they changed during the fetch.
@@ -56,6 +56,18 @@ The result is `partial` with `committed` writes. Two PRs were selected, one comp
 | Create objective | Call `CreateObjective` in one update. Return the ID only after commit. |
 | Move, change monitoring, edit membership, replace a condition or clear | Preview in `View`. Issue a token only on the final unchanged page. Recheck the reviewed request and versions in `Update` under the [operation’s lock](registry.md#edit-methods). Preserve unrelated edits. Apply [deletion guards](registry.md#clear-and-purge) for clear and retention cleanup. |
 | Resume a closed PR | Preview offline. Validate the apply token before fetching and again under lock. Commit verified lifecycle and monitoring together. Only a verified reopening restores activity. A stale apply returns conflict. |
+
+### Proposed retry budget
+
+If another caller saves newer evidence during a read, discard the stale result. Give every selected PR a first attempt before retrying any PR. Allow at most one extra read per superseded PR if time and rate limits permit. Recheck identity, generation, scope and monitoring before the retry and again under the write lock. Count the target once. If the budget runs out or the retry loses another race, keep the newer facts and report a gap. This budget excludes access failures, discarded targets and uncertain writes.
+
+In a simulation with 3,000 continuously contested PRs and 3,150 provider reads, immediate retries reached 1,575 distinct PRs. Deferred retries reached all 3,000. A provider read can use several HTTP requests. The trial measured coverage, not GitHub latency.
+
+### Proposed cleanup trigger
+
+Run retention cleanup after a successful, unfiltered online status check of the whole registry, before returning the result. Include a successful check with no active PRs. A display limit alone does not narrow the refresh. Skip cleanup for scoped or filtered checks, inactive views, offline reads, page continuations, partial results, cancellation and uncertain writes. Running cleanup on every refresh could delete unrelated history during a single-item check. With the proposed trigger, callers who use only scoped checks can retain expired records longer.
+
+Recheck [purge eligibility](registry.md#clear-and-purge) under lock. Report the cleanup write outcome even when the selection was empty. Stop on an uncertain commit and follow [recovery rules](#failure-cases). Keep automatic cleanup disabled until offline inspection can distinguish confirmed outcomes from unknown ones.
 
 ## Service interfaces
 
@@ -166,8 +178,8 @@ Exercise offline reads first, then registration and refresh, then acceptance and
 - [ ] **Q-001 — How many superseded reads can a check retry?**
   - **Blocks** — Final retry and latency limits.
   - **Owner and method** — The maintainer measures delayed and competing checks under [NFR-001](../../prds/001-unfinished.md#nfr-001). The project owner sets the budget.
-  - **Resolution** — Pending in [failure cases](#failure-cases).
+  - **Resolution** — Pending owner review of the [retry budget](#proposed-retry-budget).
 - [ ] **Q-002 — Which invocation should start automatic retention cleanup?**
   - **Blocks** — Scheduling eligible purges without adding writes to offline queries.
   - **Owner and method** — The project owner reviews interruption and expiry cases against [FR-045](../../prds/001-unfinished.md#fr-045).
-  - **Resolution** — Pending in [other operations](#other-operations).
+  - **Resolution** — Pending owner review of the [cleanup trigger](#proposed-cleanup-trigger).

@@ -130,6 +130,12 @@ Use controlled requests and the [terminal acceptance harness](testing.md). These
 | NFR-006, NFR-007 | Inject terminal controls and pasted confirmation. Repeat at narrow widths, in plain mode and with reduced motion. | Inert content, no unintended write, static fallback and readable action labels. |
 | Terminal lifecycle | Capture modes, cursor and screen before launch, after quit, interrupt and injected failures. | Restored state on usable terminals, correct exit and no surviving workers. |
 
+### Terminal checks
+
+Use a pseudo-terminal with the built executable. Press a key during launch and verify it acts once. Resize during a preview, then remove the target. Paste and repeated keys must never accept a stale selection. Cancel a refresh and deliver a late animation frame. Verify that motion stays stopped and the terminal returns to its previous mode on exit.
+
+A simulation exercised eight confirmation sequences and 192 motion combinations. Only two combinations animated. All 64 JSON combinations suppressed motion. Verify key bindings, label fit and timing with keyboard users before fixing the defaults.
+
 ## Rollout and recovery
 
 First exercise model transitions with a fake runner and clock under the race detector. Then compare the built binary with CLI fixtures in a pseudo-terminal on each supported platform. Record build, platform, sanitized screens, request traces and registry differences. Block release on scope expansion, unintended acceptance or broken restoration. Retain the previous compatible binary and use explicit CLI commands during recovery.

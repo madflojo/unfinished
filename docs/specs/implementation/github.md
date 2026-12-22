@@ -174,6 +174,19 @@ When one signal has several failures, use the first applicable code in table ord
 | Return two known resets and one unknown reset for the same signal in different orders. | Keep the later known time in both runs. If all resets are unknown, omit the time and use `inspect_first`. |
 | Cancel during pagination and run concurrent calls under the race detector. | Cancellation propagates. Calls share no mutable results. |
 
+### Coverage tests by host
+
+Run these fixtures separately for GitHub.com and each supported Enterprise Server version. Record the API operation, permissions, pagination limits and observed gaps. Schema inspection alone cannot establish coverage.
+
+| Fixture | Expected result |
+| --- | --- |
+| Edit a comment without changing the total. Deny the last reply page. | Detect the edit on a complete read. On the partial read, preserve pending work and explain the unknown count. |
+| Deny reviews while threads and inline comments remain readable. | Keep the verified unresolved count. A bot comment alone never establishes approval. |
+| Put the only failure in the oldest of 1,001 check suites. Test check runs and commit statuses with separate permissions. | Enumerate suites and runs or report a checks gap. Exhausting the [reference endpoint](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference) alone cannot prove coverage. |
+| Return no pending deployments while workflow authorization is outstanding. | Verify the workflow gate separately or report it as unknown. |
+| Deny access to classic protection on a branch behind its base. | Report the drift. Require an update only if another verified rule establishes that requirement. |
+| Confirm a merge while queue access is denied. | Report the merge and queue gap together. Preserve the last complete baseline. |
+
 ## Rollout and recovery
 
 Before enabling a host version, verify each evidence group with controlled fixtures. Keep unknown signals visible as gaps. If a mapping fails, preserve prior observations and rerun the scoped check after correction.

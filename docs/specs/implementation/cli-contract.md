@@ -60,14 +60,14 @@ unfinished add https://github.com/example/api/pull/9 --session s1
 unfinished status --session s1
 ```
 
-Example result after a new approval on p7 and a denied review read on p9
+Example result after a new approval on p7 and denied access to reviews and threads on p9
 
 ```text
 Session s1   2 selected   1 complete   1 incomplete   2 of 2 shown
 1 new change   1 pending (includes 0 new pending)
 p7  github.com/example/lib#42  s1  Open   Build failed (c8 pending)
     New approval by alex (c9)
-p9  github.com/example/api#9   s1  Open   Reviews unknown (access denied)
+p9  github.com/example/api#9   s1  Open   Reviews and unresolved count unknown (access denied)
     Last complete 2026-01-12T13:00:00Z   Check access, then run unfinished status --item p9
 ```
 
@@ -248,10 +248,10 @@ For verified CI coverage, omit zero buckets. An empty object means no checks. Su
 The following example represents the same mixed check as the [walkthrough](#check-one-session). It exits 3.
 
 ```json
-{"v":1,"outcome":"partial","write":"committed","scope":{"session":"s1"},"counts":{"selected":2,"complete":1,"incomplete":1,"new":1,"pending":1,"new_pending":0},"rows":[{"id":"p7","pr":"github.com/example/lib#42","state":"open","last_complete":"2026-01-12T15:00:00Z","last_change":"2026-01-12T15:00:00Z","unresolved":0,"ci":{"failed":1},"pending":1,"pending_id":"c8","new":["approved"]},{"id":"p9","pr":"github.com/example/api#9","state":"open","unresolved":null,"ci":{"passed":2},"last_attempt":"2026-01-12T15:00:00Z","last_complete":"2026-01-12T13:00:00Z","last_change":null,"gaps":[{"signal":"reviews","code":"denied","retry":"after_fix"}]}],"page":{"shown":2,"total":2,"next":null}}
+{"v":1,"outcome":"partial","write":"committed","scope":{"session":"s1"},"counts":{"selected":2,"complete":1,"incomplete":1,"new":1,"pending":1,"new_pending":0},"rows":[{"id":"p7","pr":"github.com/example/lib#42","state":"open","last_complete":"2026-01-12T15:00:00Z","last_change":"2026-01-12T15:00:00Z","unresolved":0,"ci":{"failed":1},"pending":1,"pending_id":"c8","new":["approved"]},{"id":"p9","pr":"github.com/example/api#9","state":"open","unresolved":null,"ci":{"passed":2},"last_attempt":"2026-01-12T15:00:00Z","last_complete":"2026-01-12T13:00:00Z","last_change":null,"gaps":[{"signal":"reviews","code":"denied","retry":"after_fix"},{"signal":"threads","code":"denied","retry":"after_fix"}]}],"page":{"shown":2,"total":2,"next":null}}
 ```
 
-Here p7 has one failed check and no unresolved comments. On p9, two checks passed. The unresolved comment count is unknown.
+Here p7 has one failed check and no unresolved comments. On p9, two checks passed. GitHub denied access to review threads, so the unresolved comment count is unknown. If only reviews are unavailable, keep the verified count. Each unknown count needs a gap that explains which input is missing.
 
 #### Retrieve details only when needed
 
