@@ -1,0 +1,72 @@
+{
+  "$schema": "https://calm.finos.org/release/1.3/meta/calm.json",
+  "nodes": [
+    {
+      "unique-id": "caller",
+      "node-type": "actor",
+      "name": "Caller",
+      "description": "A maintainer, agent or coordinator requests an operation."
+    },
+    {
+      "unique-id": "unfinished",
+      "node-type": "application",
+      "name": "Unfinished",
+      "description": "Run one CLI or terminal session and apply common rules locally."
+    },
+    {
+      "unique-id": "github",
+      "node-type": "system",
+      "name": "GitHub",
+      "description": "Provide read access on GitHub.com or a configured Enterprise Server."
+    },
+    {
+      "unique-id": "registry",
+      "node-type": "filesystem",
+      "name": "Registry snapshot",
+      "description": "Replace the complete local registry under an exclusive writer lock."
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "invoke",
+      "description": "Request an operation through the CLI or terminal interface.",
+      "relationship-type": {
+        "interacts": {
+          "actor": "caller",
+          "nodes": [
+            "unfinished"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "read",
+      "description": "Read selected PR evidence over HTTPS on demand.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "unfinished"
+          },
+          "destination": {
+            "node": "github"
+          }
+        }
+      },
+      "protocol": "HTTPS"
+    },
+    {
+      "unique-id": "persist",
+      "description": "Read local state and commit changes without holding a write lock during remote calls.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "unfinished"
+          },
+          "destination": {
+            "node": "registry"
+          }
+        }
+      }
+    }
+  ]
+}

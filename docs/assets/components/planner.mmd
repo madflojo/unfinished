@@ -1,0 +1,9 @@
+flowchart TB
+    accTitle: Option B plans before acquiring the writer lock
+    accDescr: Operations give a snapshot to the planner. The planner applies domain rules. The registry checks the plan against current versions before writing.
+    C[Cobra CLI] --> O[Application operations]
+    T[Bubble Tea TUI] --> O
+    O -->|Fetch| G[GitHub reader]
+    O -->|Snapshot and conditional write| R[Registry adapter]
+    O -->|Prepare change set| P[Change planner]
+    P --> D[Domain rules]

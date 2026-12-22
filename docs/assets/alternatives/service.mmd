@@ -1,0 +1,7 @@
+flowchart LR
+    accTitle: A shared service across machines
+    accDescr: Clients on separate machines send requests to a service that reads GitHub and owns the shared registry.
+    first[Client on machine A] -->|Request| service[Unfinished service]
+    second[Client on machine B] -->|Request| service
+    service -->|Read PRs| github[GitHub]
+    service -->|Read and update| store[(Shared registry)]

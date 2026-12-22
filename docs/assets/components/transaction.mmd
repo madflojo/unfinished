@@ -1,0 +1,8 @@
+flowchart TB
+    accTitle: Option A evaluates under the writer lock
+    accDescr: Both interfaces call application operations. The application reads GitHub before opening the registry transaction and invokes the rules inside its callback.
+    C[Cobra CLI] --> O[Application operations]
+    T[Bubble Tea TUI] --> O
+    O -->|Fetch first| G[GitHub reader]
+    O -->|Open transaction| R[Registry adapter]
+    O -->|Evaluate current records| D[Domain rules]

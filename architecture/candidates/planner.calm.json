@@ -1,0 +1,133 @@
+{
+  "$schema": "https://calm.finos.org/release/1.3/meta/calm.json",
+  "nodes": [
+    {
+      "unique-id": "cli",
+      "name": "Cobra CLI",
+      "node-type": "component",
+      "description": "Parse commands and render plain or structured results."
+    },
+    {
+      "unique-id": "tui",
+      "name": "Bubble Tea TUI",
+      "node-type": "component",
+      "description": "Handle input, selection and rendering. Discard obsolete display results."
+    },
+    {
+      "unique-id": "operations",
+      "name": "Application operations",
+      "node-type": "component",
+      "description": "Select the scope and coordinate local actions, bounded refreshes and coverage."
+    },
+    {
+      "unique-id": "github-reader",
+      "name": "GitHub reader",
+      "node-type": "component",
+      "description": "Fetch evidence over HTTPS with host-specific credentials and report gaps."
+    },
+    {
+      "unique-id": "rules",
+      "name": "Domain rules",
+      "node-type": "component",
+      "description": "Compare observations, classify changes and evaluate objective conditions deterministically."
+    },
+    {
+      "unique-id": "registry",
+      "name": "Registry adapter",
+      "node-type": "component",
+      "description": "Own local transactions, registration generations, revisions, history and acknowledgment records."
+    },
+    {
+      "unique-id": "planner",
+      "name": "Change planner",
+      "node-type": "component",
+      "description": "Build a proposed change set and list the versions of every input it depends on."
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "cli-to-operations",
+      "description": "Request an operation.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "cli"
+          },
+          "destination": {
+            "node": "operations"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "tui-to-operations",
+      "description": "Request an operation.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "tui"
+          },
+          "destination": {
+            "node": "operations"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "operations-to-github-reader",
+      "description": "Read selected PR evidence.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "operations"
+          },
+          "destination": {
+            "node": "github-reader"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "operations-to-registry",
+      "description": "Read local state and submit a conditional change set.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "operations"
+          },
+          "destination": {
+            "node": "registry"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "operations-to-planner",
+      "description": "Plan from evidence and a local snapshot.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "operations"
+          },
+          "destination": {
+            "node": "planner"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "planner-to-rules",
+      "description": "Evaluate proposed changes outside the write transaction.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "planner"
+          },
+          "destination": {
+            "node": "rules"
+          }
+        }
+      }
+    }
+  ]
+}

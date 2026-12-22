@@ -1,0 +1,7 @@
+flowchart LR
+    accTitle: Independent callers on one machine
+    accDescr: A maintainer and a coding session can each invoke Unfinished to check GitHub and share one local registry.
+    human[Maintainer] -->|Check status| tool[Unfinished CLI]
+    agent[Coding session] -->|Check status| tool
+    tool -->|Read PRs| github[GitHub]
+    tool -->|Read and update| store[(Local registry)]

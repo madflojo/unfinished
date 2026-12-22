@@ -1,0 +1,8 @@
+flowchart TD
+    accTitle: Optional coordination with independent access
+    accDescr: An external coordinator checks all sessions and can contact a coding session directly. The session can still inspect or refresh its own work.
+    coordinator[External coordinator] -->|Check all sessions| tool[Unfinished CLI]
+    coordinator -.->|Contact directly| agent[Coding session]
+    agent -->|Inspect or refresh| tool
+    tool -->|Read PRs on refresh| github[GitHub]
+    tool -->|Read and update| store[(Local registry)]

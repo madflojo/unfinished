@@ -1,0 +1,79 @@
+{
+  "$schema": "https://project-blueprint.invalid/schema/project-context.json",
+  "unique-id": "unfinished-registry-context",
+  "type": "project-context",
+  "target-type": [
+    "architecture"
+  ],
+  "target": [
+    "approved/embedded.calm.json"
+  ],
+  "applies-to": [
+    "caller",
+    "unfinished",
+    "github",
+    "registry"
+  ],
+  "data": {
+    "intent": [
+      {
+        "id": "enduring-intent",
+        "source": "../docs/prds/001-unfinished.md#enduring-intent",
+        "statement": "Help people and agents find pull requests that need attention. The same registrations, prior state and observations must give the same results. Callers decide who acts.",
+        "elements": [
+          "caller",
+          "unfinished"
+        ]
+      }
+    ],
+    "principles": [
+      {
+        "id": "P-001",
+        "source": "../docs/prds/001-unfinished.md#p-001",
+        "statement": "Acknowledgment means accepting work. Viewing results never accepts work. Verified resolution clears a blocker while preserving its history and any prior acknowledgment.",
+        "elements": [
+          "caller",
+          "unfinished",
+          "registry"
+        ],
+        "strength": "rule"
+      }
+    ],
+    "functionalRequirements": [
+      {
+        "id": "FR-005",
+        "source": "../docs/prds/001-unfinished.md#fr-005",
+        "statement": "Select active pull requests before contacting GitHub. Check all of them for full status, or only those in the requested scope.",
+        "elements": [
+          "unfinished",
+          "github"
+        ],
+        "acceptanceCriteria": [
+          "An objective includes optional pull requests across sessions. A session includes only its own pull requests.",
+          "Retry previously inaccessible items. Identify work deferred by rate limits."
+        ],
+        "verification": "../docs/prds/001-unfinished.md#fr-005"
+      }
+    ],
+    "nonFunctionalRequirements": [
+      {
+        "id": "NFR-003",
+        "source": "../docs/prds/001-unfinished.md#nfr-003",
+        "statement": "Commit each observation and its pending changes together before reporting success. An incomplete read preserves the last complete observation and pending work.",
+        "elements": [
+          "unfinished",
+          "registry"
+        ],
+        "concern": "reliability-resiliency",
+        "target": "One ID per observed occurrence and no partial updates.",
+        "conditions": [
+          "Interrupt checks and acknowledgments before and after commit. Test concurrent callers."
+        ],
+        "acceptanceCriteria": [
+          "Verify complete old or new state before and after retry."
+        ],
+        "verification": "../docs/prds/001-unfinished.md#nfr-003"
+      }
+    ]
+  }
+}

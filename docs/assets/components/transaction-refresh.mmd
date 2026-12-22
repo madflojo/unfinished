@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant A as Refresh operation
+    participant G as GitHub reader
+    participant B as Other caller
+    participant R as Registry
+    participant D as Rules
+    A->>R: Read PR 42 generation and evidence revision
+    A->>G: Fetch PR 42
+    B->>R: Commit acceptance
+    G-->>A: Same failed build and a new comment
+    A->>R: Begin write and read current records
+    alt Registration cleared
+        A->>R: Abort and discard the response
+    else Evidence still applicable
+        A->>D: Compare with current acceptance
+        D-->>A: Add one pending comment
+        A->>R: Commit observation and changes
+        R-->>A: Confirm commit before reporting
+    end

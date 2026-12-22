@@ -1,0 +1,90 @@
+{
+  "$schema": "https://calm.finos.org/release/1.3/meta/calm.json",
+  "nodes": [
+    {
+      "unique-id": "human",
+      "node-type": "actor",
+      "name": "Maintainer",
+      "description": "Requests status and accepts follow-up work."
+    },
+    {
+      "unique-id": "agent",
+      "node-type": "actor",
+      "name": "Coding session",
+      "description": "Registers PRs and inspects status."
+    },
+    {
+      "unique-id": "unfinished",
+      "node-type": "system",
+      "name": "Unfinished service",
+      "description": "Owns shared follow-up state and returns evidence on request."
+    },
+    {
+      "unique-id": "github",
+      "node-type": "system",
+      "name": "GitHub",
+      "description": "Owns pull request status."
+    },
+    {
+      "unique-id": "client",
+      "node-type": "system",
+      "name": "Local client",
+      "description": "Sends operations to the shared service."
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "human-request",
+      "description": "Requests status and accepts follow-up work.",
+      "relationship-type": {
+        "interacts": {
+          "actor": "human",
+          "nodes": [
+            "client"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "agent-request",
+      "description": "Registers PRs and inspects status.",
+      "relationship-type": {
+        "interacts": {
+          "actor": "agent",
+          "nodes": [
+            "client"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "read",
+      "description": "Read selected PR evidence over HTTPS on demand.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "unfinished"
+          },
+          "destination": {
+            "node": "github"
+          }
+        }
+      },
+      "protocol": "HTTPS"
+    },
+    {
+      "unique-id": "request",
+      "description": "Submit an operation to the registry owner.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "client"
+          },
+          "destination": {
+            "node": "unfinished"
+          }
+        }
+      }
+    }
+  ]
+}

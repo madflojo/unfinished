@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant A as Refresh operation
+    participant G as GitHub reader
+    participant B as Other caller
+    participant R as Registry
+    participant P as Planner
+    A->>R: Read snapshot and versions for PR 42
+    A->>G: Fetch PR 42
+    B->>R: Commit acceptance
+    G-->>A: Same failed build and a new comment
+    A->>P: Evaluate snapshot and evidence
+    P-->>A: Proposed writes and expected versions
+    A->>R: Apply if all versions match
+    R-->>A: Rejected because acceptance changed
+    alt Same generation and evidence revision
+        A->>R: Read current state
+        A->>P: Recompute with existing evidence
+        P-->>A: Preserve acceptance and add the comment
+        A->>R: Apply if still current
+        R-->>A: Confirm commit before reporting
+    else Registration cleared
+        A->>A: Drop evidence and stop
+    end
