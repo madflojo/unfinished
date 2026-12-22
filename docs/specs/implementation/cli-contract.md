@@ -98,7 +98,7 @@ The last command still shows the failed build and labels c8 accepted. A complete
 
 1. Resolve all explicit IDs in one registry. Intersect selectors before GitHub access. Never substitute a wider scope for invalid input.
 2. Freeze the matching active IDs for this invocation. Include optional contributions, previous failures and active placeholders. Respect rate limits and identify deferred items.
-3. Fetch outside the write lock. Recheck identity, registration generation, scope and evidence revision in each PR transaction. Preserve concurrent acknowledgments. For superseded evidence, retry within budget outside the lock only if identity and scope still match. If retries run out, report an incomplete read.
+3. Fetch outside the write lock. Recheck identity, registration generation, scope and evidence revision in each PR transaction. Preserve concurrent acknowledgments. For conflicting evidence, follow the [revision checks](app.md#which-observation-wins). Retry within budget outside the lock only if identity and scope still match. If retries run out, report an incomplete read.
 4. Commit a complete observation with its changes and objective effects. The first complete read establishes a baseline. Baseline findings can be pending but contribute zero new changes. Compare later reads with the last complete observation.
 5. On partial reads, show verified facts alongside unknown signals. Preserve the previous complete observation and pending work. Label older facts as last known. An incomplete read cannot finish monitoring.
 6. Report after commit. Stop refreshing verified merged or closed PRs. Keep unmerged closure pending until accepted. Acknowledgment never changes PR status or satisfies a required merge.
@@ -152,6 +152,8 @@ Warn on stderr before insecure access in text mode. In JSON mode keep stderr emp
 
 ### Scope and pages
 
+Successful online status checks can remove expired local history within the requested scope under the [retention rules](app.md#retention-cleanup). Use `status --offline` to inspect saved state without cleanup.
+
 `status`, `list`, `pending` and `history` accept `--session ID`, `--objective ID`, `--repo HOST/OWNER/REPO` and `--item ID`. The session selector uses the current association. Show original and current sessions in detail. With no selector, identify the scope as all sessions.
 
 `status --include-inactive` adds saved retired and terminal rows without checking them. Show any PR that stops during this run. Count complete and incomplete coverage only for active targets at selection time. Identify saved inactive rows separately. An unknown ID is an input error. Valid empty selections succeed with `empty_registry`, `no_matches` or `no_active` in that order of precedence. A complete check with zero changes returns normal rows.
@@ -196,6 +198,7 @@ The following edits preview by default. Repeat the same request with `--apply TO
 | `objective unlink --objective ID --item ID` | Keep the registration. Require `--remove-required` in both requests to detach a specifically required item. |
 | `objective mode --objective ID --mode all\|specific` | Replace the condition under an exclusive lock. Entering Specific starts with no required members. All requires every linked PR. |
 | `objective require --objective ID --item ID` or `objective optional --objective ID --item ID` | Change one linked role in Specific mode. Preserve unrelated edits. |
+| `cleanup [SELECTORS]` | Preview expired standalone PRs and whole objectives using the [status selectors](#scope-and-pages). Omit selectors for the full registry. Apply with the same selectors and `--apply TOKEN`. Never contact GitHub or override retention. |
 | `clear --repo HOST/OWNER/REPO` | Remove local PR data for that repository. Preview all affected records and retained identifiers. Never change GitHub. |
 
 For a retained PR closed without merge, `resume --item ID` previews one GitHub read without contacting GitHub. Only `resume --item ID --apply TOKEN` requests it. Validate the preview, fetch outside the lock and recheck the registration and token before commit. Only a complete read of the same reopened PR can restore active monitoring. Record the reopening under the original ID. Preserve history, prior acknowledgments and pending work under the usual rules. A still-closed or now-merged PR remains stopped. Report a verified merge if observed. A denied, ambiguous or incomplete read exits 3 without changing the prior complete state. A stale target exits 4. Ordinary status continues to skip stopped PRs.
@@ -289,7 +292,7 @@ Selection fields (`scope`, `counts`, `rows` and `page`) apply only after success
 | `counts` | Required for status. Include an additional `unchecked` count on cancellation. Nonnegative integers across the whole selection before view and page limits. Complete plus incomplete plus any unchecked items equals selected. New includes informational changes. Pending includes new pending. Offline new counts are zero. |
 | `rows`, `page` | Required on collections, including empty arrays. Shown and total count rows on this page and across the filtered view. Next is a cursor string or null at the end. |
 | Normal PR row (neither placeholder nor discarded) | Required strings `id`, `pr`, `state` (open, merged, closed or unknown). Include `session` unless inherited from `scope.session`. Include `objective`, `platform`, `native_id` when present and absent from scope. Include `monitoring` for inactive items. |
-| Status freshness | On every normal status row include `last_complete` and `last_change`. Use null when unknown. Include `last_attempt` on incomplete rows and when it differs from `last_complete`. Otherwise the successful check time also identifies the attempt. Offline inspection preserves these times. Mark any values carried forward from a previous complete observation in `last_known`, an array of field names. |
+| Status freshness | Use registry observation times for these fields. Source event times do not establish freshness. On every normal status row include `last_complete` and `last_change`. Use null when unknown. Include `last_attempt` on incomplete rows and when it differs from `last_complete`. Otherwise the successful check time also identifies the attempt. Offline inspection preserves these times. Mark any values carried forward from a previous complete observation in `last_known`, an array of field names. |
 | Placeholder row | Require `placeholder:true`, `id`, `session`, `state:"unknown"` and `monitoring` (active or retired). Include `objective` and `role` (required or optional) together only while linked. Omit `pr`. An active placeholder includes a gap until reconnection. Keep the private matching key in the registry. |
 | `reasons` | Detail only. Array of concurrent facts. Each has a stable string code. Include applicable change ID, actor, `new:true` for a transition this run and `ack` for actionable changes (pending, accepted or resolved). Omit empty arrays of reasons and gaps. |
 | `gaps` | Required on incomplete rows. The redacted row defined in [scope and pages](#scope-and-pages) replaces all other fields when discarded. Each names the unknown signal, reason code and retry policy. Include `last_complete` on a normal row or null if never complete. Omit this timestamp for redacted rows and placeholders. Mark inapplicable signals separately in detail. |
@@ -333,6 +336,7 @@ A failed output write takes precedence. Otherwise report operational failure bef
 | Operation | Error action | Offline reconciliation |
 | --- | --- | --- |
 | Refresh or acknowledgment | `inspect_history` | Read `history --item ID` or `history --session ID`. Verify each change before retry. Repeating the same acknowledgment set cannot accept later edits. |
+| Retention cleanup | `inspect_registrations` | Inspect saved item and objective IDs offline with `list` and `objective list`. Missing records alone cannot establish who deleted them. Keep unresolved outcomes unknown. Never replay a purge automatically. |
 | Clear | `inspect_registrations` | Run `list --repo HOST/OWNER/REPO` in the original registry. Compare every page with the preview IDs. Expect absent standalone IDs and redacted placeholders for linked items. Deleted history cannot confirm the outcome. |
 | Registration, association or monitoring | `inspect_registrations` | Inspect `list` and `show ID` for current associations and monitoring state. |
 | Objective or configuration | `inspect_objectives` or `inspect_config` | Compare `objective list` and `show ID`, or `config show`, with the intended change. |

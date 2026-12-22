@@ -27,7 +27,7 @@ This draft follows the [Go layout](project-layout.md#implementation-map), [trans
 
 ### Refresh a selection
 
-1. Validate the action and options. In one `Store.View`, call `Select` with the intersection of all selectors. Resolve explicit IDs before any network call. Reject unknown IDs. For a valid empty selection, skip the fetch and preserve the registry’s reason. See the [proposed cleanup trigger](#proposed-cleanup-trigger) before returning.
+1. Validate the action and options. In one `Store.View`, call `Select` with the intersection of all selectors. Resolve explicit IDs before any network call. Reject unknown IDs. For a valid empty selection, skip the fetch and preserve the registry’s reason. See the [cleanup rules](#retention-cleanup) before returning.
 2. Freeze the registry identity and each active target’s ID, reference, generation and evidence revision. Include active placeholders and optional members. Release the snapshot. An inactive row requested for display never enters the fetch count.
 3. For each target, call `source.Reader.Read` outside the transaction. Use only the selected reference. Validate [identity and coverage](source.md#coverage-and-validation). Treat remote text as data. It cannot choose credentials, sessions, commands or additional targets.
 4. Inside one `Store.Update` per PR, call `LoadItem`. Check the registry, generation, identity, monitoring state, original selectors and evidence revision again. Handle stale results [before evaluation](#failure-cases). Use current acceptances and membership even if they changed during the fetch.
@@ -54,20 +54,28 @@ The result is `partial` with `committed` writes. Two PRs were selected, one comp
 | Offline status, list, show, pending, history or page | Use `View` and `Page`. Preserve known gaps and timestamps. Offline status counts zero new changes. Reject an unreconstructable cursor with `restart_page`. |
 | Acknowledge | Deduplicate in request order. Load all IDs and call `tracking.Acknowledge` in `View` for preview or `Update` for apply. Save only newly accepted receipts. Return every classification. One invalid ID rejects the batch. |
 | Create objective | Call `CreateObjective` in one update. Return the ID only after commit. |
-| Move, change monitoring, edit membership, replace a condition or clear | Preview in `View`. Issue a token only on the final unchanged page. Recheck the reviewed request and versions in `Update` under the [operation’s lock](registry.md#edit-methods). Preserve unrelated edits. Apply [deletion guards](registry.md#clear-and-purge) for clear and retention cleanup. |
+| Move, change monitoring, edit membership, replace a condition, clear data or run manual cleanup | Preview in `View`. Issue a token only on the final unchanged page. Recheck the reviewed request and versions in `Update` under the [operation’s lock](registry.md#edit-methods). Preserve unrelated edits. Apply [deletion guards](registry.md#clear-and-purge) for clear and retention cleanup. |
 | Resume a closed PR | Preview offline. Validate the apply token before fetching and again under lock. Commit verified lifecycle and monitoring together. Only a verified reopening restores activity. A stale apply returns conflict. |
+
+### Which observation wins?
+
+The registry records when Unfinished observed a result. The provider can report when a specific resource changed. Use a source time to order versions only when the provider guarantees that ordering for the same resource and revision. An edit can share its timestamp with an earlier version. A later fetch can return older data. Neither clock orders the entire PR.
+
+Use the saved evidence revision to detect competing writes. If both reads are complete and the current committed observation matches the incoming identity, revision, coverage and all normalized facts, reuse it after the usual identity and scope checks. Return no new changes from this caller and leave the saved verification time intact. If evidence differs, discard the superseded read. Never assemble a complete snapshot by picking the latest timestamp for each signal. If a provider version proves a signal regressed, preserve the verified facts and report a gap.
 
 ### Proposed retry budget
 
-If another caller saves newer evidence during a read, discard the stale result. Give every selected PR a first attempt before retrying any PR. Allow at most one extra read per superseded PR if time and rate limits permit. Recheck identity, generation, scope and monitoring before the retry and again under the write lock. Count the target once. If the budget runs out or the retry loses another race, keep the newer facts and report a gap. This budget excludes access failures, discarded targets and uncertain writes.
+For conflicting observations that still need verification, fetch again outside the transaction. Give every selected PR a first attempt before retrying any PR. Allow at most one extra read per superseded PR if time and rate limits permit. Recheck identity, generation, scope and monitoring before the retry and again under the write lock. Count the target once. If the budget runs out or the retry loses another race, keep the newer facts and report a gap. This budget excludes access failures, discarded targets and uncertain writes.
 
 In a simulation with 3,000 continuously contested PRs and 3,150 provider reads, immediate retries reached 1,575 distinct PRs. Deferred retries reached all 3,000. A provider read can use several HTTP requests. The trial measured coverage, not GitHub latency.
 
-### Proposed cleanup trigger
+### Retention cleanup
 
-Run retention cleanup after a successful, unfiltered online status check of the whole registry, before returning the result. Include a successful check with no active PRs. A display limit alone does not narrow the refresh. Skip cleanup for scoped or filtered checks, inactive views, offline reads, page continuations, partial results, cancellation and uncertain writes. Running cleanup on every refresh could delete unrelated history during a single-item check. With the proposed trigger, callers who use only scoped checks can retain expired records longer.
+After a successful online status refresh, check expired records within the original scope before returning. A full check covers the registry. A scoped check intersects all selectors. A successful check with no active PRs can still find expired records. Display limits never expand or shrink the scope. Skip automatic cleanup for offline reads, partial checks, cancellations, uncertain writes, page continuations, inactive views and views other than `all`.
 
-Recheck [purge eligibility](registry.md#clear-and-purge) under lock. Report the cleanup write outcome even when the selection was empty. Stop on an uncertain commit and follow [recovery rules](#failure-cases). Keep automatic cleanup disabled until offline inspection can distinguish confirmed outcomes from unknown ones.
+Use the [same eligibility rules](registry.md#clear-and-purge) for automatic and [manual cleanup](cli-contract.md#accept-work-and-edit-registrations). Exclude empty objectives from scoped cleanup unless selected by objective ID alone. Capture eligible groups separately from active fetch targets in the original snapshot. Recheck scope, identity, membership and eligibility under lock. Never add newly eligible records to a frozen selection. Skip changed groups during automatic cleanup. Reject a stale manual batch before deleting anything.
+
+Report cleanup writes even with no active PRs. Preserve the original selection counts and empty reason. Stop on an uncertain commit. Keep automatic cleanup disabled until a fresh process can detect an unresolved purge and prevent another deletion of the affected targets. Verify [recovery](#failure-cases) before enabling either path.
 
 ## Service interfaces
 
@@ -118,7 +126,7 @@ Use Go interfaces with package-private marker methods for `Action` and `Data`. E
 | Action | Data |
 | --- | --- |
 | `ConfigShow`, `ConfigSet` or `Doctor` with the [requested host or setting](cli-contract.md#help-settings-and-completion) | `Settings` or `Diagnosis` with nonsecret values, provenance or account check outcome. The entry point handles these before constructing the registry service. |
-| `Refresh{Scope, View, Limit, Details, IncludeInactive}` | `Report` with scope, whole-selection counts, page, per-item gaps and retry instructions. |
+| `Refresh{Scope, View, Limit, Details, IncludeInactive}` | `Report` with scope, whole-selection counts, page, per-item gaps, retry instructions and any committed cleanup counts. |
 | `Query` with local operation, selectors or cursor and display limits | `Page` with typed rows, coverage where applicable and continuation. |
 | `Registration` with normalized reference and associations | `RegistrationResult` with identity, baseline and first attempt when available. |
 | `Ack{IDs, Preview}` | `Acceptance` with registry, preview flag and ordered `[]AcceptanceEntry`. |
@@ -146,13 +154,13 @@ The [registry](registry.md#datastores) owns the only application datastore. Ever
 | Trigger | Result and recovery |
 | --- | --- |
 | Target left scope or changed generation | Save nothing. Return a redacted incomplete row with `scope_changed` and `reselect`. If an explicit selector vanished, use `selector_gone` and `inspect_first`. Never retry the discarded ID. |
-| Newer evidence won the race | Release the lock. Retry only the same eligible target within budget using its current revision. On exhaustion report a gap without replacing newer facts. |
+| Conflicting evidence won the race | Release the lock. Retry only the same eligible target within budget using its current revision. On exhaustion report a gap without replacing newer facts. |
 | Denial, timeout or rate limit | Preserve verified facts and gaps. Defer affected reads and honor known reset times. Continue independent work. |
 | Malformed or mismatched result, or [tracking evidence error](tracking.md#error-contract) | Discard unsafe facts. Preserve the requested identity and report the affected gaps. Never infer resolution. |
 | Invalid saved state, failed attempt write or lock timeout | Return `failed`. Preserve confirmed work. Do not reset storage or replay the callback. |
 | Unknown commit | Stop writes. Return `failed`, `unknown` and `commit_unknown`. Supply registry, operation, safe confirmed and uncertain references separately in `Recovery`. Never promote provisional IDs. Follow [bounded reconciliation](cli-contract.md#failure-cases) before retrying. |
 
-Before enabling automatic cleanup, define how a caller can inspect a purge whose commit was not confirmed. Inspect surviving registrations and objectives offline. Missing history alone cannot prove the purge committed. Keep the outcome unknown if the evidence is inconclusive. Never retry a deletion automatically.
+For an uncertain purge, return the registry and affected IDs for offline inspection. Inspect surviving registrations and objectives offline. Missing history alone cannot prove the purge committed. Keep the outcome unknown if the evidence is inconclusive. Never retry a deletion automatically, including after restart.
 
 ## Verification
 
@@ -161,6 +169,9 @@ Use the [test reader and executable harness](testing.md#coverage-by-layer). Reco
 | Invariant | Scenario | Expected evidence |
 | --- | --- | --- |
 | Selection | Select two active items and one retired item with a page limit of one. Repeat with an unknown selector. | Two reads, one displayed row and full counts. Invalid input makes zero reads and writes. |
+| Competing reads | Return equal timestamps for distinct edits. Repeat with identical complete evidence after another writer commits. | Distinct edits do not collapse. Identical evidence adds no change, retry or freshness update. |
+| Scope | Check one session in a two-session objective. Repeat for the entire expired objective with no active PRs. | The first check preserves both members. The second can purge both together. Neither fetches inactive PRs. |
+| Recovery after restart | Lose purge confirmation, restart, then repeat status. | No second deletion of uncertain targets. Missing history alone never proves success. |
 | Retention | Interrupt a purge before and after commit. Reopen the registry independently. | The whole group survives or disappears together. An inconclusive inspection leaves the outcome unknown. |
 | Reconciliation | Replay the two-PR example. Separately clear, move or supersede the target during a blocked read. | Preserved acceptance and pending IDs. No resurrection, broader retry or leaked facts. |
 | Cancellation | Block the second read, cancel after the first commit and release the reader. | Progress precedes the response, fetching ends, one unchecked item remains and no late write occurs. |
@@ -179,7 +190,5 @@ Exercise offline reads first, then registration and refresh, then acceptance and
   - **Blocks** — Final retry and latency limits.
   - **Owner and method** — The maintainer measures delayed and competing checks under [NFR-001](../../prds/001-unfinished.md#nfr-001). The project owner sets the budget.
   - **Resolution** — Pending owner review of the [retry budget](#proposed-retry-budget).
-- [ ] **Q-002 — Which invocation should start automatic retention cleanup?**
-  - **Blocks** — Scheduling eligible purges without adding writes to offline queries.
-  - **Owner and method** — The project owner reviews interruption and expiry cases against [FR-045](../../prds/001-unfinished.md#fr-045).
-  - **Resolution** — Pending owner review of the [cleanup trigger](#proposed-cleanup-trigger).
+- [x] **Q-002 — Which invocation should start retention cleanup?**
+  - **Resolution** — The owner chose full and scoped refreshes plus a manual option. See [retention cleanup](#retention-cleanup). The exact command syntax remains draft.

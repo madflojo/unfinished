@@ -35,7 +35,7 @@ This draft applies the [embedded registry decision](../../decisions/004-embedded
 
 1. In `View`, select active targets for the requested scope. Capture the registry identity, item ID, registration generation and evidence revision. Release the read transaction.
 2. Fetch through `source.Reader`. Another process may accept a failure during the request. Acceptance changes the pending view without changing the evidence revision.
-3. In `Update`, reload the registration, current findings and objective membership. Recheck scope, generation and revision. Follow the [discard and retry rules](cli-contract.md#select-and-refresh-work). Discard a cleared response without writing even an attempt. Retry superseded reads only outside the transaction.
+3. In `Update`, reload the registration, current findings and objective membership. Recheck scope, generation and revision. Follow the [discard and retry rules](cli-contract.md#select-and-refresh-work). Discard a cleared response without writing even an attempt. Compare [competing observations](app.md#which-observation-wins) before scheduling a retry outside the transaction.
 4. For complete evidence, call `tracking.Evaluate` against the latest state. Commit the result, changes, resolutions and affected progress together. If the same failure persists, it remains accepted. If a verified rerun passes, preserve both acceptance and resolution.
 5. For incomplete evidence, record only the attempt, verified partial details and gaps. Preserve the last complete result, outstanding work, monitoring and objective progress. A tracking evidence error follows the [same recovery rules](tracking.md#error-contract). Never persist facts from a mismatched identity.
 
@@ -72,6 +72,8 @@ Preview the exact IDs in `View`. On apply, reload the entire set in `Update` and
 | Clear repository data | Confirm the exact [previewed selection](cli-contract.md#accept-work-and-edit-registrations). Reject changed scope or versions. Remove standalone registrations and cleared history. Keep linked placeholders with the minimum [reconnection data](../../prds/001-unfinished.md#fr-047), invalidate old generations and recompute affected progress. |
 | Purge one item | Require a standalone PR and the full retention period after verified closure or merge. Reject a linked item even when it closed earlier. |
 | Purge an objective | Require completion and verified closure or merge of all members, including optional ones. Start the full period when both conditions hold. Delete the objective, members and history together. |
+
+For [retention cleanup](app.md#retention-cleanup), select expired standalone items and whole objectives separately from the active PRs returned for refresh. Use the same read snapshot. An objective qualifies only if all members match every selector. A session check cannot delete another session’s contribution. A single-item check cannot delete part of a larger objective. If scope cannot be established, retain the group.
 
 Recheck eligibility under lock. The [retention period](../../prds/001-unfinished.md#fr-045) defaults to 30 days. Losing eligibility invalidates the countdown. Never delete shared session records needed by other items. Retirement and unlinking preserve history.
 
