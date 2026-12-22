@@ -1,8 +1,9 @@
 name: Lint
 
-# Enable pull requests and pushes to main with the first Go build (B01).
 on:
-  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
