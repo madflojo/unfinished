@@ -9,7 +9,7 @@ owner: "Unfinished project owner"
 
 ## Scope and inputs
 
-Start with the README and Markdown lint. Prepare the lint and test workflows independently. The first executable must give those workflows real code to check. See the [delivery map](delivery.md) for dependencies and the [layout spec](project-layout.md) for the module path. All changes here are proposed.
+Start with the README and Markdown lint. Add the Go module, Makefile and both workflows before the executable. The only Go source in this change is a root `doc.go` that declares `package main`. See the [delivery map](delivery.md) for dependencies and the [layout spec](project-layout.md) for the module path. All changes here are proposed.
 
 ## Implementation map
 
@@ -36,18 +36,20 @@ Run a pinned Markdown linter on `README.md` for every PR and push to main. Use r
 
 ### C01 and C02 — Check each revision
 
-Use the [workflow design](../../proposals/architecture/maintainability.md#proposed-github-actions-workflows) and [required checks](../../decisions/014-maintainability.md). Give C01 the job name `lint-linux`. C02 must report `tests-linux` and `tests-macos`. Stage both workflows separately. Activate the triggers below with B01. Pin actions and give each job read-only access to repository contents.
+Use the [workflow design](../../proposals/architecture/maintainability.md#proposed-github-actions-workflows) and [required checks](../../decisions/014-maintainability.md). Give C01 the job name `lint-linux`. C02 must report `tests-linux` and `tests-macos`. Activate both workflows in the same change as the Make targets. Pin actions and give each job read-only access to repository contents.
 
 | Task | Files and scope | After | Independent proof |
 | --- | --- | --- | --- |
-| C01 | CI agent owns only `.github/workflows/lint.yml`. Run `make lint` on Linux for PRs and pushes to main. | R01 | Validate syntax, trigger names, pinned actions and read-only permissions. A missing target must fail. Use an isolated fixture with a failing target to check failure propagation. |
-| C02 | CI agent owns only `.github/workflows/tests.yml`. Run `make tests` separately on Linux and macOS with fail-fast off. | R01 | Validate syntax, triggers, both job names and fail-fast settings locally. Run an isolated failing Make target and verify a nonzero exit. |
+| C01 | Add `go.mod`, `doc.go`, `Makefile`, `.golangci.yml` and `.github/workflows/lint.yml`. Run `make lint` on Linux for PRs and pushes to main. | R01 | Validate syntax, trigger names, pinned actions and read-only permissions. A missing target must fail. Use an isolated fixture with a failing target to check failure propagation. |
+| C02 | Add `.github/workflows/tests.yml` alongside C01. Run `make tests` separately on Linux and macOS with fail-fast off. | R01 | Validate syntax, triggers, both job names and fail-fast settings locally. Run an isolated failing Make target and verify a nonzero exit. |
 
-C01 and C02 can be drafted in parallel. Their local checks suffice to draft B01. Before merging B01, the CI maintainer must demonstrate that a failed Linux job leaves the macOS result visible on an isolated test revision. Require all three jobs to pass on the B01 revision. Neither workflow publishes artifacts. Test an actual docs PR and dependency PR once both workflows operate. Verify that failed, skipped, missing and cancelled results cannot authorize a merge. Record hosted enforcement separately from local syntax checks.
+Run `make lint` and `make tests` on the module. Go reports no test files until contributors add them. In an isolated copy, introduce a formatting error, a lint violation, a compile error and a failing test in a new package. Verify each fails the appropriate target. Never substitute a successful placeholder command.
+
+Before merging the CI baseline, the CI maintainer must demonstrate that a failed Linux job leaves the macOS result visible on an isolated test revision. Require all three jobs on the baseline and every subsequent revision. Neither workflow publishes artifacts. Test an actual docs PR and dependency PR once both workflows operate. Verify that failed, skipped, missing and cancelled results cannot authorize a merge. Record hosted enforcement separately from local syntax checks.
 
 ### B01 — Build and identify the first executable
 
-Use the [Go layout](../../decisions/010-project-layout.md), [CLI libraries](../../decisions/007-cli-and-terminal.md) and [local build decision](../../decisions/012-distribution.md). Limit this change to activating the two workflows, `go.mod`, `go.sum`, `main.go`, version handling in `pkg/cli`, the Makefile, lint configuration and corresponding tests. Exclude release packaging, storage, GitHub access and the terminal browser.
+Use the [Go layout](../../decisions/010-project-layout.md), [CLI libraries](../../decisions/007-cli-and-terminal.md) and [local build decision](../../decisions/012-distribution.md). Limit this change to adding CLI dependencies, `main.go`, version handling in `pkg/cli`, build and acceptance targets in the Makefile and corresponding tests. Exclude release packaging, storage, GitHub access and the terminal browser.
 
 ## Behavior and invariants
 
@@ -67,8 +69,8 @@ Check the version formatter in Go. Exercise the installed binary with and withou
 ## Rollout and recovery
 
 1. Prepare R01 locally. Before opening it, verify the [repository and Actions permissions](repository.md#github-configuration). Require `markdown-lint` and independent human review before its merge. Confirm the result came from the intended workflow on the reviewed revision.
-2. Add C01 and C02 as separate PRs. Keep Markdown lint required. Stage the Go workflows for manual validation only during setup. Check syntax and command failures locally. Never report a missing Go target as a success.
-3. On B01, activate the Go workflows on all PRs and pushes to main. Before merging, verify `lint-linux`, `tests-linux` and `tests-macos` on B01 itself and require them in the effective rules. Keep Markdown lint running. The [three Go checks](../../decisions/014-maintainability.md) remain mandatory for all later PRs.
+2. Deliver C01 and C02 together. Keep Markdown lint required. Run the three Go jobs on pull requests and pushes to main. Verify their results on the baseline revision and require them in the effective rules before merge.
+3. On B01, build the executable and add both test layers. Reuse the existing workflows and verify all required jobs on that revision.
 4. If a required result is missing or broken, stop and repair the workflow. Preserve the previous protections until replacement checks are verified. Never bypass [human review](../../decisions/015-review-authority.md) or enable automatic merge.
 
 ## Keep the README current

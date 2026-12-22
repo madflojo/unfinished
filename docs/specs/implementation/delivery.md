@@ -9,7 +9,7 @@ owner: "Unfinished project owner"
 
 ## Scope and inputs
 
-Start with [R01, the README walkthrough](startup.md#r01--explain-one-pr-from-registration-to-resolution). Then prepare two independent workflows. Follow the [staged checks](startup.md#rollout-and-recovery) from the first PR. This draft describes planned changes. It grants no authority to publish or merge.
+Start with [R01, the README walkthrough](startup.md#r01--explain-one-pr-from-registration-to-resolution). Then deliver both Go workflows with the Makefile and a documentation-only Go package. Follow the [staged checks](startup.md#rollout-and-recovery) from the first PR. This draft describes planned changes. It grants no authority to publish or merge.
 
 ## Implementation map
 
@@ -49,7 +49,7 @@ Read **After** as a dependency on verified work. During initial setup use separa
 | H08 | B07, H06 | Admin · Enable Copilot for the authorized repository. | Record a delivered advisory review on the intended PR. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
 | H09 | B08, H06 | Admin · Enable CodeRabbit independently. | Verify access and one review without duplicate requests. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
 | H10 | B06, H02, H03 | Docs · Write CONTRIBUTING.md. | Reproduce the check and review steps from a clean checkout. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| H11 | H06, B01 draft | Admin · Validate Go rules before B01 merges. | Prove a missing check or bot-only approval is insufficient. Record all three real passes separately. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
+| H11 | H06, C01 and C02 draft | Admin · Validate Go rules before the CI baseline merges. | Prove a missing check or bot-only approval is insufficient. Record all three real passes separately. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
 | H12 | H05 | Admin · Verify Codecov repository access. | Read back selected repository and permissions. Do not expose tokens. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
 | H13 | H04, published planning revision | Maintainer · Create and verify the [issue hierarchy](repository.md#delivery-issues) in `madflojo/unfinished`. | Match every feature, story and task ID once. Check parents, dependencies, spec and ADR links. Reconcile completed work. | [Repository](repository.md#delivery-issues) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
 
@@ -61,8 +61,8 @@ H tasks that change GitHub or an external service need separate authorization. R
 
 | Task | After | Owner and change | Proof | Spec and ADRs |
 | --- | --- | --- | --- | --- |
-| C01 | R01 | CI · Add the Linux lint workflow. | A failed lint target fails `lint-linux`. | [Startup](startup.md#c01-and-c02--check-each-revision) · [DEC-014](../../decisions/014-maintainability.md) |
-| C02 | R01 | CI · Add the two test jobs in a separate workflow. | Validate both job names and fail-fast settings locally. An isolated failing target returns nonzero. | [Startup](startup.md) [Tests](testing.md) · [DEC-013](../../decisions/013-testing-strategy.md) [DEC-014](../../decisions/014-maintainability.md) |
+| C01 | R01 | CI · Add the module, root `doc.go`, Makefile, lint configuration and Linux lint workflow alongside C02. | A failed lint target fails `lint-linux`. | [Startup](startup.md#c01-and-c02--check-each-revision) · [DEC-014](../../decisions/014-maintainability.md) |
+| C02 | R01 | CI · Add the two test jobs in a separate workflow in the same PR as C01. | Validate both job names and fail-fast settings locally. An isolated failing target returns nonzero. | [Startup](startup.md) [Tests](testing.md) · [DEC-013](../../decisions/013-testing-strategy.md) [DEC-014](../../decisions/014-maintainability.md) |
 
 **S03** · As a reviewer, I can trace an automated finding to a rule and identify who can approve the PR.
 
@@ -87,7 +87,7 @@ H tasks that change GitHub or an external service need separate authorization. R
 
 | Task | After | Owner and change | Proof | Spec and ADRs |
 | --- | --- | --- | --- | --- |
-| B01 | C01, C02 | Build · Activate both workflows and ship `version` with the build and test targets. | Text and JSON agree outside the checkout. Bad arguments exit 2. | [Startup](startup.md#b01--build-and-identify-the-first-executable) [CLI](cli-contract.md) · [DEC-007](../../decisions/007-cli-and-terminal.md) [DEC-010](../../decisions/010-project-layout.md) [DEC-012](../../decisions/012-distribution.md) [DEC-013](../../decisions/013-testing-strategy.md) |
+| B01 | C01, C02 | Build · Ship `version` and extend the Makefile to build and test the executable. | Text and JSON agree outside the checkout. Bad arguments exit 2. | [Startup](startup.md#b01--build-and-identify-the-first-executable) [CLI](cli-contract.md) · [DEC-007](../../decisions/007-cli-and-terminal.md) [DEC-010](../../decisions/010-project-layout.md) [DEC-012](../../decisions/012-distribution.md) [DEC-013](../../decisions/013-testing-strategy.md) |
 | B02 | B01 | CLI · Add help and bare noninteractive invocation. | Redirect stdin. Help exits without a prompt or registry writes. | [CLI](cli-contract.md) · [DEC-007](../../decisions/007-cli-and-terminal.md) |
 | B09 | B02 | CLI · Generate static completion for each supported shell. | Load each script. Complete flags without reading the registry or calling GitHub. | [CLI](cli-contract.md) · [DEC-007](../../decisions/007-cli-and-terminal.md) |
 | R02 | B02 | Docs · Document local build, help and version. | Follow the commands from a clean checkout. Keep release installation out. | [README](startup.md#keep-the-readme-current) [Contract](project-layout.md) · [DEC-010](../../decisions/010-project-layout.md) |
