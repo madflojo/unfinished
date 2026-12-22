@@ -77,6 +77,18 @@ For [retention cleanup](app.md#retention-cleanup), select expired standalone ite
 
 Recheck eligibility under lock. The [retention period](../../prds/001-unfinished.md#fr-045) defaults to 30 days. Losing eligibility invalidates the countdown. Never delete shared session records needed by other items. Retirement and unlinking preserve history.
 
+### Recover a cleanup
+
+Use one frozen selection for the batch. Bind its registry, selectors, retention setting, group IDs, member IDs, generations, eligibility dates and revisions to the preview. In one write transaction, validate every group before deleting any. A stale manual selection fails the whole batch. Automatic cleanup may skip changed groups but cannot substitute another target. Publish counts only after commit.
+
+The proposed restart safeguard uses a small local marker. Before deletion, durably reserve a unique operation ID and the target IDs and generations. Reject overlapping reservations. If reservation fails or its commit is uncertain, stop before deletion. Never store PR content in this marker.
+
+For local inspection, use a fresh read transaction. Let the cleanup preview list open reservations for matching targets. Use a local page query to list recent receipts and reservations in the selected registry. Return only operation IDs, timestamps, states and confirmed counts. Never expose target IDs beyond the requested scope. A caller can inspect one operation by ID.
+
+In the deletion transaction, verify the reservation and record the committed counts against its ID atomically with deletion. Remove target identifiers from the committed marker. A fresh reader can confirm that operation from this receipt. Store only the operation ID, counts and commit time in a receipt. Expire it after the configured retention period. A missing receipt alone proves nothing.
+
+An outstanding reservation blocks automatic replay across restarts. A new manual preview identifies held records. Require a fresh preview that covers the entire original reservation. Bind its operation ID and exact target generations to the new confirmation. Reject partial overlap before any write and preserve every hold. Revalidate all targets under lock. If the original group no longer qualifies, leave it held for explicit reconciliation. Invalidate the old operation ID in the same transaction so a delayed writer cannot reuse it. On confirmed rollback, release only the matching reservation in a separate transaction. If evidence remains inconclusive, keep the original outcome unknown.
+
 ## Service interfaces
 
 The registry runs in process. No service, network listener or scheduler is required. Offline reads never call a provider.
@@ -109,8 +121,9 @@ type WriteTx interface {
     SaveRefresh(RefreshUpdate) ([]string, error)
     SaveAcceptances([]tracking.Receipt) error
     ClearRepository(ClearSelection) error
-    PurgeItem(string) error
-    PurgeObjective(string) error
+    ReserveCleanup(CleanupSelection) (string, error)
+    ReleaseCleanup(string) error
+    Purge(CleanupRequest) (CleanupCounts, error)
 }
 ```
 
@@ -123,7 +136,10 @@ type WriteTx interface {
 | `ReplaceCondition` | Check the current condition and member IDs under lock before the first mutation. On conflict, return only that committed snapshot after rollback succeeds. If earlier writes occurred, discard the provisional result and read the committed condition and IDs in a fresh `View` after rollback. Never apply the stale replacement. |
 | `SaveRefresh` | Carry the selected target and `source.Result`. Include a delta and affected progress only for a complete comparison. Reject a partial attempt carrying state changes. Return newly assigned change IDs in candidate order. Return none for an attempt alone. IDs remain provisional until commit. Never query the latest changes to infer them. |
 | `SaveAcceptances` | Apply only newly accepted receipts from the validated batch. Never replace the entire PR. |
-| Clear and purge methods | Enforce different [deletion guards](#clear-and-purge) within the same write boundary. |
+| `ClearRepository` | Apply the [repository clearing rules](#clear-and-purge) independently of expiry. |
+| `ReserveCleanup` | Reserve a validated nonempty selection in a separate update. Use the operation ID only after commit. |
+| `ReleaseCleanup` | Release the caller’s own operation ID after confirmed rollback. Reject a stale or superseded ID. |
+| `Purge` | Supply the operation ID, frozen selection and automatic or confirmed manual mode. Enforce [batch guards](#recover-a-cleanup). Return provisional item and objective counts. |
 
 Invoke a callback at most once. Do not let handles escape, nest transactions, wait for input or call a provider inside a callback. On callback error, roll back. Never retry a callback automatically. Use the supplied context for all database work. Return a [sentinel error](../../../architecture/README.md#engineering-principles) for each condition that requires distinct caller action.
 
@@ -196,6 +212,8 @@ All three configurations preserved exactly the expected acknowledgment IDs after
 For cleanup, reopen an optional PR after selecting an expired objective. Under the write lock, check every member again. Preserve the entire group and restart the retention period when it qualifies again. A separate two-connection simulation lost confirmation before and after commit. Either the whole group survived or the whole group disappeared. The unrelated item and its history survived both cases. Absence alone cannot identify which operation deleted a record.
 
 ### Required checks before adoption
+
+Interrupt cleanup after reservation, during deletion and after commit. From another process, inspect the reservation or receipt and repeat status. Verify that no held target is deleted twice. Supersede a reservation through a new preview and reject a delayed writer with the old ID. Reserve A and B together. Confirm only A and verify that both holds survive a restart. Lose output after a successful commit and find the receipt without its ID. Exercise stale batches, receipt expiry and concurrent membership edits before enabling cleanup.
 
 The maintainer must run the shared contract with the actual adapter and an external Go caller. Verify read-only snapshots during a concurrent write, duplicate registration across processes, session reuse, all edit variants, stale clear previews, rejection of altered targets and cross-registry tokens without writes, complete objective cleanup, bounded paging across restarts and recovery of an uncertain commit. Exercise cancellation, migrations and failure during rollback. Verify that a caller receives only its own committed IDs during concurrent refreshes. Test all three empty selection reasons. Unlink a placeholder and verify that its private matching key still supports reconnection without exposing the cleared PR. Measure acknowledgment latency during large objective edits, lock delay and memory at thousands of active items on each supported platform.
 

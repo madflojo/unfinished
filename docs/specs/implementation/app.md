@@ -61,9 +61,9 @@ The result is `partial` with `committed` writes. Two PRs were selected, one comp
 
 The registry records when Unfinished observed a result. The provider can report when a specific resource changed. Use a source time to order versions only when the provider guarantees that ordering for the same resource and revision. An edit can share its timestamp with an earlier version. A later fetch can return older data. Neither clock orders the entire PR.
 
-Use the saved evidence revision to detect competing writes. If both reads are complete and the current committed observation matches the incoming identity, revision, coverage and all normalized facts, reuse it after the usual identity and scope checks. Return no new changes from this caller and leave the saved verification time intact. If evidence differs, discard the superseded read. Never assemble a complete snapshot by picking the latest timestamp for each signal. If a provider version proves a signal regressed, preserve the verified facts and report a gap.
+Use the saved evidence revision to detect competing writes. If both reads are complete and the current committed observation matches the incoming identity, provider revision, coverage and all normalized facts, reuse it after the usual identity and scope checks. Return no new changes from this caller and leave the saved verification time intact. If evidence differs, discard the superseded read. Never assemble a complete snapshot by picking the latest timestamp for each signal. If a provider version proves a signal regressed, preserve the verified facts and report a gap.
 
-### Proposed retry budget
+### Retry budget
 
 For conflicting observations that still need verification, fetch again outside the transaction. Give every selected PR a first attempt before retrying any PR. Allow at most one extra read per superseded PR if time and rate limits permit. Recheck identity, generation, scope and monitoring before the retry and again under the write lock. Count the target once. If the budget runs out or the retry loses another race, keep the newer facts and report a gap. This budget excludes access failures, discarded targets and uncertain writes.
 
@@ -75,7 +75,7 @@ After a successful online status refresh, check expired records within the origi
 
 Use the [same eligibility rules](registry.md#clear-and-purge) for automatic and [manual cleanup](cli-contract.md#accept-work-and-edit-registrations). Exclude empty objectives from scoped cleanup unless selected by objective ID alone. Capture eligible groups separately from active fetch targets in the original snapshot. Recheck scope, identity, membership and eligibility under lock. Never add newly eligible records to a frozen selection. Skip changed groups during automatic cleanup. Reject a stale manual batch before deleting anything.
 
-Report cleanup writes even with no active PRs. Preserve the original selection counts and empty reason. Stop on an uncertain commit. Keep automatic cleanup disabled until a fresh process can detect an unresolved purge and prevent another deletion of the affected targets. Verify [recovery](#failure-cases) before enabling either path.
+Return [confirmed cleanup counts](cli-contract.md#structured-output) even with no active PRs. Use the [registry recovery protocol](registry.md#recover-a-cleanup) for both paths. Preserve the original selection counts and empty reason. Stop on an uncertain commit. Keep automatic cleanup disabled until a fresh process can detect an unresolved purge and prevent another deletion of the affected targets. Verify [recovery](#failure-cases) before enabling either path.
 
 ## Service interfaces
 
@@ -171,6 +171,8 @@ Use the [test reader and executable harness](testing.md#coverage-by-layer). Reco
 | Selection | Select two active items and one retired item with a page limit of one. Repeat with an unknown selector. | Two reads, one displayed row and full counts. Invalid input makes zero reads and writes. |
 | Competing reads | Return equal timestamps for distinct edits. Repeat with identical complete evidence after another writer commits. | Distinct edits do not collapse. Identical evidence adds no change, retry or freshness update. |
 | Scope | Check one session in a two-session objective. Repeat for the entire expired objective with no active PRs. | The first check preserves both members. The second can purge both together. Neither fetches inactive PRs. |
+| Manual cleanup | Preview two groups. Reopen a member of the second group before applying. | Exit 4. Both groups survive. No deletion counts appear. |
+| Empty status | Select an expired two-PR objective with no active PRs. | No GitHub calls. Report zero selected, `no_active`, a committed write and two removed items in one removed objective. |
 | Recovery after restart | Lose purge confirmation, restart, then repeat status. | No second deletion of uncertain targets. Missing history alone never proves success. |
 | Retention | Interrupt a purge before and after commit. Reopen the registry independently. | The whole group survives or disappears together. An inconclusive inspection leaves the outcome unknown. |
 | Reconciliation | Replay the two-PR example. Separately clear, move or supersede the target during a blocked read. | Preserved acceptance and pending IDs. No resurrection, broader retry or leaked facts. |
@@ -186,9 +188,7 @@ Exercise offline reads first, then registration and refresh, then acceptance and
 
 ## Open questions
 
-- [ ] **Q-001 — How many superseded reads can a check retry?**
-  - **Blocks** — Final retry and latency limits.
-  - **Owner and method** — The maintainer measures delayed and competing checks under [NFR-001](../../prds/001-unfinished.md#nfr-001). The project owner sets the budget.
-  - **Resolution** — Pending owner review of the [retry budget](#proposed-retry-budget).
+- [x] **Q-001 — How many superseded reads can a check retry?**
+  - **Resolution** — The project owner approved [one deferred retry](#retry-budget) for conflicting observations. Reuse identical complete evidence without retrying. Measure the cost under [NFR-001](../../prds/001-unfinished.md#nfr-001).
 - [x] **Q-002 — Which invocation should start retention cleanup?**
   - **Resolution** — The owner chose full and scoped refreshes plus a manual option. See [retention cleanup](#retention-cleanup). The exact command syntax remains draft.
