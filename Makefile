@@ -1,5 +1,11 @@
-.PHONY: all lint tests format
-all: lint tests
+BIN ?= unfinished
+
+.PHONY: all lint tests format build coverage benchmarks
+all: build lint tests
+
+build:
+	go build ./...
+	go build -o "$(BIN)" .
 
 lint: .golangci-lint-version
 	@want=$$(cat .golangci-lint-version) && test -n "$$want" && \
@@ -10,14 +16,19 @@ lint: .golangci-lint-version
 	go vet ./...
 	golangci-lint run ./...
 
-# Replace this guard with both test layers when the first executable lands.
 tests:
-	@files=$$(find . -name .git -prune -o -name '*.go' -print) && \
-	test "$$files" = ./doc.go && \
-	test "$$(sed '/^\/\//d; /^$$/d' doc.go)" = 'package main' || \
-	{ echo "Go code requires package and executable acceptance tests." >&2; exit 1; }
-	@echo "CI bootstrap only: compiling doc.go. No application tests yet."
-	go test -race -cover ./...
+	@for layer in ./pkg/... ./tests/acceptance; do \
+		packages=$$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' "$$layer") || exit 1; \
+		test -n "$$packages" || { echo "Missing tests in $$layer" >&2; exit 1; }; \
+	done
+	go test -race -cover . ./pkg/...
+	go test -count=1 ./tests/acceptance
+
+coverage:
+	go test -cover . ./pkg/...
+
+benchmarks:
+	go test -run '^$$' -bench . -benchmem ./...
 
 format:
 	gofmt -w .
