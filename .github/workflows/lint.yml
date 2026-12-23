@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   lint-linux:
+    env:
+      GOTOOLCHAIN: local
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -17,6 +19,6 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
-          go-version: stable
+          go-version-file: go.mod
           cache: false
       - run: make lint
