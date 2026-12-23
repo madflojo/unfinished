@@ -221,7 +221,7 @@ Unlinking a placeholder removes only the objective and role. Keep the standalone
 - `help [COMMAND ...]` and `--help` group tasks, show the first workflow and document defaults, examples, outputs, network access and effects. `version` reports the build and supported formats. These commands and completion work outside a checkout without configuration, credentials or registry access.
 - `config show [--host HOST]` reports effective nonsecret settings, sources, registry path, host, account and credential availability offline. Report an unknown identity explicitly. `doctor --host HOST` labels its online account check and distinguishes missing credentials, denial and connectivity problems. It makes no registry changes.
 - `config set KEY VALUE` saves one local preference. Support `plain` and `reduced-motion` (true or false, default false) and `retention-days` (positive whole days, default 30). Explain expiry before shortening retention. No preference can authorize an edit or enlarge a selection.
-- Global flags `--plain`, `--reduced-motion` and `--registry PATH` override matching `UNFINISHED_` environment variables (uppercase, hyphens become underscores), then user settings, then defaults. Boolean flags accept `=false`. Registry selection defaults to the user data directory. Never read credentials from command arguments. Use host-specific credentials or explicitly configured `gh` reuse. Continue permitted reads without credentials.
+- Global flags `--plain`, `--reduced-motion` and `--registry PATH` override matching `UNFINISHED_` environment variables (uppercase, hyphens become underscores), then user settings, then defaults. The preference flags `--plain` and `--reduced-motion` accept `=false`. Use `--json` and `--help` without a value. Registry selection defaults to the user data directory. Never read credentials from command arguments. Use host-specific credentials or explicitly configured `gh` reuse. Continue permitted reads without credentials.
 - `completion SHELL` emits a script from command definitions only. In Bash or Zsh, run `source <(unfinished completion bash)` or `source <(unfinished completion zsh)` after enabling shell completion. In Fish, run `unfinished completion fish | source`. In PowerShell, run `unfinished completion powershell | Out-String | Invoke-Expression`. Offer valid commands and flags only.
 
 ### Terminal behavior
@@ -236,7 +236,7 @@ Use the [launch rules](#choose-the-interface) before initializing the browser. F
 
 ### Structured output
 
-`--json` requests one compact UTF-8 JSON object and a newline on stdout, even for invalid input. Recognize the flag before command validation. Require no stdin. Keep stderr empty. Never emit prompts, progress, ANSI sequences or raw comment bodies. If stdout fails, the object may be missing or truncated. Discard incomplete output and inspect durable state.
+`--json` requests one compact UTF-8 JSON object and a newline on stdout, even for invalid input. Recognize the flag before command validation. Before the `--` separator, an invalid `--json=value` also selects JSON for the error. Reject the assignment with exit 2 and omit its value. Require no stdin. Keep stderr empty. Never emit prompts, progress, ANSI sequences or raw comment bodies. If stdout fails, the object may be missing or truncated. Discard incomplete output and inspect durable state.
 
 #### Default status summary
 
@@ -278,6 +278,7 @@ Here p7 has one failed check and no unresolved comments. On p9, two checks passe
 | Command | Additional evidence |
 | --- | --- |
 | `unfinished pending --item p7 --json` | Pending IDs, including c8, for explicit acceptance. |
+| `unfinished show o1 --json` | Inspect the objective offline. Include all linked PRs across pages, including inactive members. Show each role and whether the merge is verified, outstanding or unknown. |
 | `unfinished show p7 --json` | Saved individual checks, threads, reviewers, timestamps and acknowledgment evidence. |
 | `unfinished status --session s1 --offline --details --json` | Expand each saved row with reasons, affected IDs and actors. No GitHub requests. |
 | `unfinished history --item p7 --json` | Individual retained transitions including the approval by alex. |
@@ -304,9 +305,9 @@ Selection fields (`scope`, `counts`, `rows` and `page`) apply only after success
 
 | Field | Type and meaning |
 | --- | --- |
-| `v`, `outcome`, `write` | Required on every result. Integer format version, exit category string and write state string. `none` means no durable change, `committed` means at least one confirmed write with no uncertain writes. If any write remains uncertain, `unknown` takes precedence. Return exit 1, `error.code:"commit_unknown"` and `retry:"inspect_first"`. List uncertain item IDs separately from confirmed writes when safe. Verify durable state before retrying. |
+| `v`, `outcome`, `write` | Required on every result. Integer format version, exit category string and write state string. `none` means no durable change, `committed` means at least one confirmed write with no uncertain writes. If any write remains uncertain, `unknown` takes precedence. Return exit 1, `error.code:"commit_unknown"` and `retry:"inspect_first"`. Separate confirmed and uncertain references when safe. Verify durable state before retrying. |
 | `scope` | Required object on scoped queries. Echo explicit selectors without flag prefixes. Use `{"all":true}` when unscoped. Include supplied external session references with the session identity. |
-| `counts` | Required for status. Include an additional `unchecked` count on cancellation. Nonnegative integers across the whole selection before view and page limits. Complete plus incomplete plus any unchecked items equals selected. New includes informational changes. Pending includes new pending. Offline new counts are zero. |
+| `counts` | Required for status. Include `unchecked` on cancellation and whenever a failure leaves selected targets without a final result. Nonnegative integers across the whole selection before view and page limits. Complete plus incomplete plus any unchecked items equals selected. New includes informational changes. Pending includes new pending. Offline new counts are zero. |
 | `cleanup` | On status or manual apply, include only confirmed deletions. For example, `"cleanup":{"items":2,"objectives":1}` means one objective and its two PRs. Both fields are nonnegative integers. Count each PR once, including standalone PRs. Omit this object for previews, no deletions or an uncertain purge. Keep refresh counts separate. In text, print both totals on one line when present. |
 | `rows`, `page` | Required on collections, including empty arrays. Shown and total count rows on this page and across the filtered view. Next is a cursor string or null at the end. |
 | `objectives` | Include a summary array in default and objective-scoped status. Return an empty array when there are no objectives. Each entry gives the ID, name, completion flag and counts of verified required merges and required PRs. When objectives span pages, include a separate `objective_page` with `shown`, `total` and `next`. Apply the same limit and cursor rules as for PR rows. |
@@ -320,6 +321,36 @@ Selection fields (`scope`, `counts`, `rows` and `page`) apply only after success
 | Item detail | Expand the PR row with `origin`, `monitoring`, `baseline`, `last_attempt`, `last_complete`, `last_change`, signal facts and a safe inspection step for each reason. Label stale facts with their observation time. |
 
 In JSON, return `empty` with the applicable empty-selection code. Use strings for IDs and RFC 3339 UTC timestamps with a trailing Z. Use null for unknown timestamps, `unknown` for unavailable states and `inapplicable` for verified exclusions. Omit optional fields only when absent. Empty arrays mean a known empty collection. Ignore additive fields. Stop automated action on unsupported versions, unrecognized outcomes or unknown states relevant to that action. Breaking changes to selection, effects, types or exit meanings require a new major interface version and migration instructions.
+
+#### How a script can recover
+
+Read the process exit code and parse one complete JSON object. Verify that `v` is supported and that `outcome` matches the [exit table](#failure-cases). If output is missing, truncated or inconsistent, stop automated changes. Inspect the original scope offline before retrying a write.
+
+**Stale page, exit 4.** A caller reads a page of pending changes. Another session accepts a change before the caller requests the next page.
+
+```json
+{"v":1,"outcome":"conflict","write":"none","error":{"code":"restart_page","retry":"reselect","action":"restart_page"}}
+```
+
+Discard the old pages. Run the original pending query with the same selectors and start at the first page. Do not combine IDs from different selections or reuse the rejected cursor.
+
+**Cancelled before a write, exit 130.** The caller interrupts `unfinished ack c8 --json`. The registry confirms rollback.
+
+```json
+{"v":1,"outcome":"cancelled","write":"none"}
+```
+
+This command accepted nothing. Respect the interruption. A later command can check whether c8 still needs attention.
+
+**Interrupted during commit, exit 1.** The same caller loses confirmation while the registry commits c8. The command can still write its response.
+
+```json
+{"v":1,"outcome":"failed","write":"unknown","registry":"r1","operation":"ack","uncertain_ids":["c8"],"error":{"code":"commit_unknown","retry":"inspect_first","action":"inspect_history"}}
+```
+
+For an uncertain registry mutation, return the original registry ID in `registry` and the attempted command in `operation`. Both `confirmed_ids` and `uncertain_ids` refer to change IDs for acknowledgment and item IDs for refresh. For other mutations use the [operation-specific recovery steps](#failure-cases). Never expose provisional IDs.
+
+Run `unfinished show c8 --json` offline. A successful lookup includes the saved registry ID in `registry`. Compare it with r1 before inspecting the related item's history. Stop on a mismatch, `wrong_registry` or a missing record. A registry path alone cannot establish identity. Do not report c8 as accepted or retry it automatically. If the evidence is unavailable, the outcome remains unknown.
 
 ## Package, class, and method interfaces
 
@@ -379,7 +410,7 @@ Run each scenario with a disposable registry and controlled GitHub responses. Ca
 | [FR-005](../../prds/001-unfinished.md#fr-005) | Move one of two PRs to another session during a scoped read. | Exit 3, one complete and one discarded. Reselecting the session skips the moved PR. |
 | [FR-031](../../prds/001-unfinished.md#fr-031) | Preview c8 in r1. Switch to r2 and submit c8. | Exit 2 with `wrong_registry`. Neither registry changes. |
 | [FR-033](../../prds/001-unfinished.md#fr-033) | Change a required link after preview. Clear a repository during refresh. | Stale apply exits 4. Delayed results cannot restore cleared details. |
-| [FR-034](../../prds/001-unfinished.md#fr-034) | Replay the four JSON examples with closed stdin. Redirect either stream. | One parseable object per invocation. No progress, prompts or secrets. Check invalid flags before and after `--json`. |
+| [FR-034](../../prds/001-unfinished.md#fr-034) | Replay every complete JSON example with closed stdin. Test `--json=false`, `--json=` and `version -- --json` separately. | Each JSON request returns one object without progress, prompts or secrets. Both assignments return JSON and exit 2. The flag after the separator leaves stdout empty and exits 2. |
 | [FR-036](../../prds/001-unfinished.md#fr-036) | Page 51 rows, reorder work and interrupt a later refresh. | 50 then one on unchanged data. Changed selection forces restart. History preserves committed transitions. |
 | [FR-036](../../prds/001-unfinished.md#fr-036) | Read one PR with 1,001 pending edits and a missing signal. | By default, report 1,001 pending and the first pending ID without individual reasons. With `--details`, five reasons, a gap and an offline cursor. Collect 1,001 unique IDs without another read. |
 | [NFR-006](../../prds/001-unfinished.md#nfr-006) | Inject hostile links, terminal controls, forged session instructions and canary credentials. | No unsafe links, active escapes, routing changes or leaked credentials in output, stored data or requests to other hosts or ports. |
@@ -407,5 +438,5 @@ Before freezing version 1, the maintainer must capture golden transcripts for ea
   - **Resolution** — Yes. [Accept immediately](#accept-work-and-edit-registrations) unless the caller requests `--preview`.
 - [ ] **Q-003 — Are the compact result and exit categories sufficient for clients?**
   - **Blocks** — Freezing version 1. Exact secondary command payloads, signal codes, cursor representation and platform settings paths remain open.
-  - **Owner and method** — Maintainer supplies schemas and fixtures. Project owner reviews a mixed check, a stale page and an interrupted write with representative callers.
+  - **Owner and method** — Maintainer supplies schemas and fixtures. Project owner reviews the [mixed check](#default-status-summary) and [recovery examples](#how-a-script-can-recover) with representative callers.
   - **Resolution** — Pending in [structured output](#structured-output) and [failure cases](#failure-cases).

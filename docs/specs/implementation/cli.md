@@ -27,7 +27,7 @@ Use the [shared application interface](app.md#package-class-and-method-interface
 
 ## Behavior and invariants
 
-1. Detect a standalone `--json` before the argument separator `--`, even after an unknown option. This selects the response format only. Validate the entire invocation, including repeated flags. A value such as `--name=--json` cannot select JSON.
+1. Detect `--json` or `--json=VALUE` before the argument separator `--`, even after an unknown option. Reject an assigned value with a JSON error and exit 2. This selects the response format only. Validate the entire invocation, including repeated flags. A value such as `--name=--json` cannot select JSON.
 2. Build a fresh Cobra tree per call. Set `SilenceErrors` and `SilenceUsage`. Supply an explicit argument slice even when empty. Capture help and generated scripts in memory. No command handler writes directly to process streams or executes an operation during parsing.
 3. Check arity, flag combinations, bounds and required values. Track occurrences before scalar values can overwrite each other. Preserve explicit false values and reject duplicate trust overrides for the same normalized authority. Reject unsupported commands, including implicit aliases. Generate suggestions only from public definitions.
 4. Serve help, version and shell completion locally. Empty arguments reaching this package mean help. For work commands, put the typed operation in `app.Request.Action` and explicit registry and trust overrides in `Options`. Keep output format and motion settings local. Pass every selector and batch ID in one request. Never expand a scope, follow a cursor or apply a preview automatically.
