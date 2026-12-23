@@ -97,6 +97,8 @@ func RunLocal(args []string, build string, out, diagnostics io.Writer) int {
 // silently. Leave command names, other flags and argument counts to Cobra.
 func outputMode(args []string) (bool, *problem) {
 	jsonFlags, helpFlags := 0, 0
+	// Assigned values select the error format but do not count as bare flags.
+	jsonRequested := false
 	var issue *problem
 
 scan:
@@ -108,6 +110,7 @@ scan:
 			}
 			break scan
 		case "--json":
+			jsonRequested = true
 			jsonFlags++
 		case "--help", "-h":
 			helpFlags++
@@ -116,6 +119,7 @@ scan:
 		default:
 			switch {
 			case strings.HasPrefix(arg, "--json="):
+				jsonRequested = true
 				issue = invalidArguments("json", "Use --json without a value.")
 			case strings.HasPrefix(arg, "--help="), strings.HasPrefix(arg, "-h="):
 				issue = invalidArguments("help", "Use --help without a value.")
@@ -127,11 +131,11 @@ scan:
 
 	switch {
 	case jsonFlags > 1:
-		return true, invalidArguments("json", "Use --json only once.")
+		return jsonRequested, invalidArguments("json", "Use --json only once.")
 	case helpFlags > 1:
-		return jsonFlags > 0, invalidArguments("help", "Use --help or -h only once.")
+		return jsonRequested, invalidArguments("help", "Use --help or -h only once.")
 	default:
-		return jsonFlags > 0, issue
+		return jsonRequested, issue
 	}
 }
 
@@ -166,8 +170,9 @@ func execute(args []string, build string) (string, bool) {
 	// Cobra normally handles --help before validating positional arguments.
 	defaultHelp := root.HelpFunc()
 	root.SetHelpFunc(func(cmd *cobra.Command, args []string) {
-		if cmd.Flags().NArg() != 0 {
-			invalid = true
+		if targets := cmd.Flags().Args(); len(targets) != 0 {
+			// Route "help version -h" through the same validation as "help version".
+			invalid = cmd.Name() != "help" || cmd.ValidateArgs(targets) != nil || cmd.RunE(cmd, targets) != nil
 			return
 		}
 

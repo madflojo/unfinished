@@ -92,6 +92,7 @@ func TestVersion(t *testing.T) {
 		{"text", []string{"version"}, text + "\n", "", 0},
 		{"json", []string{"version", "--json"}, result, "", 0},
 		{"global", []string{"--json", "version"}, result, "", 0},
+		{"assigned JSON flag", []string{"version", "--json=false"}, `{"v":1,"outcome":"invalid","write":"none","error":{"code":"invalid_arguments","retry":"after_fix","action":"help","field":"json","suggestion":"Use --json without a value."}}` + "\n", "", 2},
 		{"unexpected argument", []string{"version", "extra"}, "", "Invalid arguments. Run unfinished --help.\n", 2},
 		{"unexpected flag", []string{"version", "--bad", "--json"}, invalid, "", 2},
 		{"go test flag", []string{"version", "-test.v", "--json"}, invalid, "", 2},
@@ -151,6 +152,7 @@ func TestHelp(t *testing.T) {
 		{"bare", nil, "unfinished [command]"},
 		{"root", []string{"--help"}, "unfinished [command]"},
 		{"help command", []string{"help", "version"}, "unfinished version [flags]"},
+		{"help command with flag", []string{"help", "version", "-h"}, "unfinished version [flags]"},
 		{"help flag", []string{"version", "-h"}, "unfinished version [flags]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

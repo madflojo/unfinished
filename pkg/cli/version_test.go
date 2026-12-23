@@ -22,6 +22,7 @@ func (shortWriter) Write([]byte) (int, error) { return 0, nil }
 
 // Expected JSON includes the final newline written to stdout.
 const (
+	jsonValue     = `{"v":1,"outcome":"invalid","write":"none","error":{"code":"invalid_arguments","retry":"after_fix","action":"help","field":"json","suggestion":"Use --json without a value."}}` + "\n"
 	invalid       = `{"v":1,"outcome":"invalid","write":"none","error":{"code":"invalid_arguments","retry":"after_fix","action":"help"}}` + "\n"
 	duplicateJSON = `{"v":1,"outcome":"invalid","write":"none","error":{"code":"invalid_arguments","retry":"after_fix","action":"help","field":"json","suggestion":"Use --json only once."}}` + "\n"
 	duplicateHelp = `{"v":1,"outcome":"invalid","write":"none","error":{"code":"invalid_arguments","retry":"after_fix","action":"help","field":"help","suggestion":"Use --help or -h only once."}}` + "\n"
@@ -37,7 +38,13 @@ func TestRunLocal(t *testing.T) {
 		{"version", []string{"version"}, "unfinished v1.2.3 (text, JSON v1)\n", 0},
 		{"json", []string{"--json", "version"}, "{\"v\":1,\"outcome\":\"ok\",\"write\":\"none\",\"text\":\"unfinished v1.2.3 (text, JSON v1)\"}\n", 0},
 		{"help value", []string{"version", "--help=secret", "--json"}, `{"v":1,"outcome":"invalid","write":"none","error":{"code":"invalid_arguments","retry":"after_fix","action":"help","field":"help","suggestion":"Use --help without a value."}}` + "\n", 2},
-		{"json value", []string{"--json", "version", "--json=secret"}, `{"v":1,"outcome":"invalid","write":"none","error":{"code":"invalid_arguments","retry":"after_fix","action":"help","field":"json","suggestion":"Use --json without a value."}}` + "\n", 2},
+		{"json value", []string{"--json", "version", "--json=secret"}, jsonValue, 2},
+		{"json false", []string{"version", "--json=false"}, jsonValue, 2},
+		{"empty json value", []string{"--json=", "version"}, jsonValue, 2},
+		{"value with duplicate help", []string{"-h", "--help", "--json=secret"}, duplicateHelp, 2},
+		{"value after separator", []string{"version", "--", "--json=secret"}, "", 2},
+		{"unknown help target", []string{"help", "secret", "-h", "--json"}, invalid, 2},
+		{"extra help target", []string{"help", "version", "extra", "-h", "--json"}, invalid, 2},
 		{"duplicate", []string{"version", "--json", "--json"}, duplicateJSON, 2},
 		{"unknown", []string{"--bad", "--json"}, invalid, 2},
 		{"separator", []string{"version", "--", "--json"}, "", 2},
