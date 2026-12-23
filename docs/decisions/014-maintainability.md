@@ -23,7 +23,7 @@ A change can pass on Linux and break terminal handling on macOS. It can also int
 
 ## Decision
 
-Start with the README and a Markdown lint workflow. Require a passing Markdown check on the revision under review for each setup PR. Add Go lint and the two test jobs in separate increments before the first Go change. The [startup spec](../specs/implementation/startup.md#rollout-and-recovery) describes the transition. [Independent human review](015-review-authority.md) applies from the first PR.
+Start with the README and a Markdown lint workflow. Require a passing Markdown check on the revision under review for each setup PR. Add the lint and test workflows with the Go module before the first executable. The [startup spec](../specs/implementation/startup.md#rollout-and-recovery) describes the transition. [Independent human review](015-review-authority.md) applies from the first PR.
 
 Starting with the first PR that adds Go code or a Go module, require all three checks below to pass on the revision under review for every PR, including subsequent documentation and Dependabot changes. Never return to setup rules after that transition. A missing, skipped or cancelled check does not count as a pass.
 
@@ -33,7 +33,7 @@ Starting with the first PR that adds Go code or a Go module, require all three c
 | `tests-linux` | Run `make tests` on Linux. |
 | `tests-macos` | Run `make tests` on macOS. |
 
-Each test job runs [both test layers](013-testing-strategy.md). Check direct and indirect production imports from `pkg/tracking`, `pkg/app` and `pkg/source/github` once those packages exist. Review other imports manually.
+During the [documentation-only setup](../specs/implementation/startup.md#c01-and-c02--check-each-revision), each test job verifies compilation and reports that no application tests ran. The first application change must replace this guard and run [both test layers](013-testing-strategy.md) in each job. Check direct and indirect production imports from `pkg/tracking`, `pkg/app` and `pkg/source/github` once those packages exist. Review other imports manually.
 
 ## Consequences
 
