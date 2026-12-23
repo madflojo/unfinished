@@ -152,6 +152,8 @@ Warn on stderr before insecure access in text mode. In JSON mode keep stderr emp
 
 ### Scope and pages
 
+`unfinished status` refreshes every active PR across all sessions. A selector limits the refresh to matching active PRs. The bare command `unfinished` stays offline.
+
 Successful online status checks can remove expired local history within the requested scope under the [retention rules](app.md#retention-cleanup). Use `status --offline` to inspect saved state without cleanup.
 
 `status`, `list`, `pending` and `history` accept `--session ID`, `--objective ID`, `--repo HOST/OWNER/REPO` and `--item ID`. The session selector uses the current association. Show original and current sessions in detail. With no selector, identify the scope as all sessions.
@@ -172,7 +174,7 @@ Continue with `unfinished page CURSOR [--json]`. The opaque cursor contains no c
 
 ### Accept work and edit registrations
 
-`ack` requires at least one change ID. Multiple IDs explicitly request a batch. Deduplicate them, validate the entire set and apply it atomically. Preview returns the exact IDs, affected items, registry and global effect without writes. A missing, foreign, unknown or expired ID rejects the batch. Classify each valid ID as `accepted`, `already_accepted`, `resolved` or `informational`. Resolution takes precedence over prior acceptance in these counts. Retain both facts in history. Accept only pending IDs. A new edit receives a new ID. Never accept by filter, cursor or implicit default.
+`ack` requires at least one change ID. It immediately accepts pending changes in the validated set globally without a confirmation prompt. Use `--preview` for a read-only check. Acknowledgment leaves the PR state unchanged. Multiple IDs explicitly request a batch. Deduplicate them, validate the entire set and apply it atomically. Preview returns the exact IDs, affected items, registry and global effect without writes. A missing, foreign, unknown or expired ID rejects the batch. Classify each valid ID as `accepted`, `already_accepted`, `resolved` or `informational`. Resolution takes precedence over prior acceptance in these counts. Retain both facts in history. Accept only pending IDs. A new edit receives a new ID. Never accept by filter, cursor or implicit default.
 
 For example, preview two pending changes before accepting them.
 
@@ -240,6 +242,16 @@ Use the [launch rules](#choose-the-interface) before initializing the browser. F
 
 Report current facts and changes. Leave prioritization, routing and remediation to the caller. Keep operational errors and retry codes separate from PR facts. Never suggest who should act or how to fix a PR.
 
+Show objective progress alongside PR rows in the default status view. Include each registered objective once, even when it has no active PRs. `status --objective ID` shows the selected objective across its contributing sessions. Use saved evidence for inactive members. Offline status uses saved evidence throughout.
+
+Count verified merges across the full required set before paging PR rows. Optional PRs do not affect this count. An empty required set, an unverified required merge or a required PR closed without merging leaves the objective incomplete. A filtered subset cannot establish completion. Keep objective progress separate from PR check coverage and pending acknowledgments.
+
+For example, two required PRs have merged and the third awaits review. The text summary reads `o1  Upgrade authentication  Incomplete  2/3 required PRs merged`. The corresponding fragment of the JSON result is
+
+```json
+{"objectives":[{"id":"o1","name":"Upgrade authentication","complete":false,"merged":2,"required":3}]}
+```
+
 For `status --json` and the item returned by `add --json`, use these fields on normal PRs. Count the full PR before applying output limits.
 
 | Field | Meaning |
@@ -297,6 +309,7 @@ Selection fields (`scope`, `counts`, `rows` and `page`) apply only after success
 | `counts` | Required for status. Include an additional `unchecked` count on cancellation. Nonnegative integers across the whole selection before view and page limits. Complete plus incomplete plus any unchecked items equals selected. New includes informational changes. Pending includes new pending. Offline new counts are zero. |
 | `cleanup` | On status or manual apply, include only confirmed deletions. For example, `"cleanup":{"items":2,"objectives":1}` means one objective and its two PRs. Both fields are nonnegative integers. Count each PR once, including standalone PRs. Omit this object for previews, no deletions or an uncertain purge. Keep refresh counts separate. In text, print both totals on one line when present. |
 | `rows`, `page` | Required on collections, including empty arrays. Shown and total count rows on this page and across the filtered view. Next is a cursor string or null at the end. |
+| `objectives` | Include a summary array in default and objective-scoped status. Return an empty array when there are no objectives. Each entry gives the ID, name, completion flag and counts of verified required merges and required PRs. When objectives span pages, include a separate `objective_page` with `shown`, `total` and `next`. Apply the same limit and cursor rules as for PR rows. |
 | Normal PR row (neither placeholder nor discarded) | Required strings `id`, `pr`, `state` (open, merged, closed or unknown). Include `session` unless inherited from `scope.session`. Include `objective`, `platform`, `native_id` when present and absent from scope. Include `monitoring` for inactive items. |
 | Status freshness | Use registry observation times for these fields. Source event times do not establish freshness. On every normal status row include `last_complete` and `last_change`. Use null when unknown. Include `last_attempt` on incomplete rows and when it differs from `last_complete`. Otherwise the successful check time also identifies the attempt. Offline inspection preserves these times. Mark any values carried forward from a previous complete observation in `last_known`, an array of field names. |
 | Placeholder row | Require `placeholder:true`, `id`, `session`, `state:"unknown"` and `monitoring` (active or retired). Include `objective` and `role` (required or optional) together only while linked. Omit `pr`. An active placeholder includes a gap until reconnection. Keep the private matching key in the registry. |
@@ -355,6 +368,8 @@ Run each scenario with a disposable registry and controlled GitHub responses. Ca
 
 | Requirement | Scenario | Expected evidence |
 | --- | --- | --- |
+| [FR-007](../../prds/001-unfinished.md#fr-007) | Run default status with two required merges, one required PR awaiting review and an empty objective. Limit PR rows to one. Repeat in JSON and scope to the first objective. | Both formats report 2/3 and incomplete. The empty objective appears only in the full view and remains incomplete. Only matching active PRs receive requests. |
+| [Global acknowledgment](../../decisions/002-global-acknowledgment.md) | Preview one pending change, then run `ack` on its ID without a prompt. Inspect it from another session. | Preview writes nothing. The second call records acceptance immediately for both sessions. The underlying PR state stays visible. |
 | [FR-048](../../prds/001-unfinished.md#fr-048) | Run the bare command in a terminal, then with stdin closed and then with stdout redirected. Repeat with `--json` and an unknown flag. | Only the bare interactive invocation opens the browser. Headless help exits 0. JSON help returns one object. Invalid input exits 2. No implicit refresh. |
 | [FR-035](../../prds/001-unfinished.md#fr-035) | Compare passing, failing and unreadable CI in text and JSON. | Both formats exit 0, 0 and 3 respectively. JSON distinguishes the passing result, failure and gap. |
 | [FR-044](../../prds/001-unfinished.md#fr-044) | Round-trip each short ID to its full UUID and back. Retry with a prefix and a foreign change ID. | Exact round-trip. Invalid references exit 2 with no mutation. |
@@ -386,14 +401,10 @@ Before freezing version 1, the maintainer must capture golden transcripts for ea
 
 ## Open questions
 
-- [ ] **Q-001 — Should a bare status check refresh all active PRs?**
-  - **Blocks** — Default network scope. Bare `unfinished` stays offline.
-  - **Owner and method** — Project owner compares the coordinator workflow with requiring `status --all`.
-  - **Resolution** — Pending in [scope and pages](#scope-and-pages).
-- [ ] **Q-002 — Should explicit acknowledgment IDs be enough to commit?**
-  - **Blocks** — Whether a preview must precede acceptance or remains optional.
-  - **Owner and method** — Project owner reviews the single and batch examples against the global effect.
-  - **Resolution** — Pending in [acceptance](#accept-work-and-edit-registrations).
+- [x] **Q-001 — Should a bare status check refresh all active PRs?**
+  - **Resolution** — Yes. See [scope and pages](#scope-and-pages) and [objective progress](#default-status-summary).
+- [x] **Q-002 — Should explicit acknowledgment IDs be enough to commit?**
+  - **Resolution** — Yes. [Accept immediately](#accept-work-and-edit-registrations) unless the caller requests `--preview`.
 - [ ] **Q-003 — Are the compact result and exit categories sufficient for clients?**
   - **Blocks** — Freezing version 1. Exact secondary command payloads, signal codes, cursor representation and platform settings paths remain open.
   - **Owner and method** — Maintainer supplies schemas and fixtures. Project owner reviews a mixed check, a stale page and an interrupted write with representative callers.
