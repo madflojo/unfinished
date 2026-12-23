@@ -51,7 +51,7 @@ func run(t testing.TB, binary string, args ...string) (string, string, int) {
 }
 
 // runWithInput passes redirected input directly to the child process.
-func runWithInput(t testing.TB, binary string, input io.Reader, args ...string) (string, string, int) {
+func runWithInput(t testing.TB, binary string, input *os.File, args ...string) (string, string, int) {
 	t.Helper()
 	dir := t.TempDir()
 
@@ -59,7 +59,9 @@ func runWithInput(t testing.TB, binary string, input io.Reader, args ...string) 
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, binary, args...)
-	cmd.Stdin = input
+	if input != nil {
+		cmd.Stdin = input
+	}
 	cmd.Dir = dir
 	cmd.Env = isolatedEnv(dir)
 
