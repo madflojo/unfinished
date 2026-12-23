@@ -224,7 +224,7 @@ Record sanitized request counts and reject other destinations. Replay [adapter c
 
 | Interface | Drive | Assert |
 | --- | --- | --- |
-| JSON | Run with `--json`, including invalid input and denied reads. Supply no interactive input. | Exactly one compact UTF-8 object followed by a newline, empty stderr, matching version, outcome, write state and exit. Reject prompts, escapes that activate the terminal and trailing output. |
+| JSON | Run with `--json`, including invalid input and denied reads. Supply no interactive input. | Exactly one compact UTF-8 object followed by a newline, empty stderr, the expected command fields and exit code. Verify format compatibility through the [CLI contract](cli-contract.md#read-a-command-result). Check partial coverage and unconfirmed saves separately. Reject prompts, escapes that activate the terminal and trailing output. |
 | Text | Pipe each stream separately. Repeat on a terminal with a delayed response. | Linear results on stdout, diagnostics on stderr. No redraw in pipes. On terminals, progress appears before releasing the response and clears on exit. |
 | Terminal browser | Attach all three streams to a controlling pseudo-terminal (PTY) and launch bare `unfinished`. Redirect one stream at a time in separate runs. | Only the fully interactive invocation opens the browser. Redirected invocations print help without reading the registry or GitHub. |
 

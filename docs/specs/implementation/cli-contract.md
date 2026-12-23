@@ -47,10 +47,10 @@ Added p7  github.com/example/lib#42  session s1  active  baseline complete
 Build failed  c8 pending (baseline)  0 new changes
 ```
 
-With `--json`, the same registration returns the following object. The registration result is `created`, `existing` or `awaiting_baseline`. A rejected registration uses the error envelope.
+With `--json`, the same registration returns the following object. The registration result is `created`, `existing` or `awaiting_baseline`. A rejected registration returns an error.
 
 ```json
-{"v":1,"outcome":"ok","write":"committed","result":"created","item":{"id":"p7","pr":"github.com/example/lib#42","session":"s1","origin":"s1","state":"open","monitoring":"active","baseline":"complete","unresolved":0,"ci":{"failed":1},"pending":1,"pending_id":"c8"}}
+{"result":"created","item":{"id":"p7","pr":"github.com/example/lib#42","session":"s1","origin":"s1","state":"open","monitoring":"active","baseline":"complete","unresolved":0,"ci":{"failed":1},"pending":1,"pending_id":"c8"}}
 ```
 
 Use the returned session ID for a second PR. Check both PRs together.
@@ -192,7 +192,7 @@ If c14 expired after preview, the command exits 2 and leaves c12 pending. If c14
 
 If output was lost before the caller received an operation ID, use `cleanup --recent` in the original registry. Return a local page of retained operations with IDs, times, states and confirmed counts. Never infer success from the most recent entry alone. If the caller cannot identify the operation uniquely, keep its outcome unknown.
 
-For a known operation, run `cleanup --inspect ID` offline in the original registry. Return `committed` with confirmed counts for a receipt, `reserved` for an outstanding reservation or `unknown` for missing evidence. The inspection itself has `write: "none"`. Both inspection modes reject selectors, `--apply` and each other.
+For a known operation, run `cleanup --inspect ID` offline in the original registry. Return `committed` with confirmed counts for a receipt, `reserved` for an outstanding reservation or `unknown` for missing evidence. Inspection is read-only. Both inspection modes reject selectors, `--apply` and each other.
 
 The following edits preview by default. Repeat the same request with `--apply TOKEN` from the preview to commit. For a paged preview, disclose the full affected count on every page. Return the apply token only on the last page of the unchanged selection. The opaque token binds the registry, operation, targets, proposed values and relevant saved versions. Recheck under lock. Show old and proposed values, affected IDs, retained history and recovery steps. A stale preview returns current values for reconciliation. An already satisfied association edit succeeds without writing again.
 
@@ -226,7 +226,7 @@ Unlinking a placeholder removes only the objective and role. Keep the standalone
 
 ### Terminal behavior
 
-For help, version and completion, wrap the text in a JSON string field named `text` when requested.
+For help and completion, return the requested text in the JSON field `text`. For `version --json`, return the [build and JSON format version](#read-a-command-result).
 
 Treat all remote text as untrusted data. Omit raw message bodies by default in every format. Construct evidence links only from validated HTTPS destinations on the registered host and verified resource identifiers. Omit unsafe links. Generate suggestions and recovery commands from local command definitions and typed IDs. Never use PR text to select a session, route work, grant permission or construct commands. Restrict registry and settings files to the intended user. Exclude credentials from records and both output streams.
 
@@ -238,18 +238,28 @@ Use the [launch rules](#choose-the-interface) before initializing the browser. F
 
 `--json` requests one compact UTF-8 JSON object and a newline on stdout, even for invalid input. Recognize the flag before command validation. Before the `--` separator, an invalid `--json=value` also selects JSON for the error. Reject the assignment with exit 2 and omit its value. Require no stdin. Keep stderr empty. Never emit prompts, progress, ANSI sequences or raw comment bodies. If stdout fails, the object may be missing or truncated. Discard incomplete output and inspect durable state.
 
+#### Read a command result
+
+Use the process exit code to classify the result. Read the fields for the command you ran. Do not require `outcome` or `write` on the wire. The application keeps both internally. A successful `ack` reports accepted IDs. A preview reports the proposed changes and never saves them. A successful `status` describes the observed work, even when a build failed. Online status saves completed observations and partial attempts. Offline reads, previews and discarded items save nothing. For failed or cancelled operations, include any confirmed effects that a caller cannot infer from the result. An unconfirmed save always takes precedence over a cancellation.
+
+The examples use the proposed version discovery rule. Before relying on a binary, run `unfinished version --json` offline. Check the integer `v` against supported JSON formats. Repeat the check if the binary changes. Preserve the format version with results stored outside the calling process. Whether each result must also identify its version remains [open](#open-questions).
+
+```json
+{"version":"dev","v":1}
+```
+
 #### Default status summary
 
-Report current facts and changes. Leave prioritization, routing and remediation to the caller. Keep operational errors and retry codes separate from PR facts. Never suggest who should act or how to fix a PR.
+Report current facts and changes. Leave prioritization, routing and remediation to the caller. Keep command errors separate from PR facts. Never suggest who should act or how to fix a PR.
 
 Show objective progress alongside PR rows in the default status view. Include each registered objective once, even when it has no active PRs. `status --objective ID` shows the selected objective across its contributing sessions. Use saved evidence for inactive members. Offline status uses saved evidence throughout.
 
 Count verified merges across the full required set before paging PR rows. Optional PRs do not affect this count. An empty required set, an unverified required merge or a required PR closed without merging leaves the objective incomplete. A filtered subset cannot establish completion. Keep objective progress separate from PR check coverage and pending acknowledgments.
 
-For example, two required PRs have merged and the third awaits review. The text summary reads `o1  Upgrade authentication  Incomplete  2/3 required PRs merged`. The corresponding fragment of the JSON result is
+For example, two required PRs have merged and the third awaits review. The text summary reads `o1  Upgrade authentication  Incomplete  2/3 required PRs merged`. Only the open PR needs a refresh. Here is the proposed result of `unfinished status --objective o1 --json` (exit 0).
 
 ```json
-{"objectives":[{"id":"o1","name":"Upgrade authentication","complete":false,"merged":2,"required":3}]}
+{"scope":{"objective":"o1"},"counts":{"selected":1,"complete":1,"incomplete":0,"new":0,"pending":0,"new_pending":0},"objectives":[{"id":"o1","name":"Upgrade authentication","complete":false,"merged":2,"required":3}],"items":[{"id":"p3","pr":"github.com/example/auth#103","session":"s1","state":"open","last_complete":"2026-01-12T15:00:00Z","last_change":null,"unresolved":0,"ci":{"passed":4},"flags":["review_requested"]}],"page":{"shown":1,"total":1,"next":null}}
 ```
 
 For `status --json` and the item returned by `add --json`, use these fields on normal PRs. Count the full PR before applying output limits.
@@ -260,7 +270,7 @@ For `status --json` and the item returned by `add --json`, use these fields on n
 | `ci` | Counts by current outcome on the evaluated revision. Use `missing`, `queued`, `running`, `passed`, `failed`, `cancelled`, `timed_out`, `skipped` and `neutral` per [FR-015](../../prds/001-unfinished.md#fr-015). Count the latest attempt for each check or commit status once. Never count a linked workflow job again. |
 | `pending`, `accepted` | Counts of pending findings and accepted findings that still apply to this PR. Omit zero counts on rows. Acceptance changes these counts without changing the observed facts. |
 | `pending_id` | Include the first pending change ID in pending-list order whenever `pending` is positive. If the count exceeds one, retrieve the full set with `unfinished pending --item ID --json` using the PR item ID. Never infer acceptance of the rest. |
-| `new` | Distinct codes for changes this invocation, including approvals and cleared blockers. Omit when empty. The envelope counts individual changes. |
+| `new` | Distinct codes for changes this invocation, including approvals and cleared blockers. Omit when empty. The `counts.new` total counts individual changes. |
 | `flags` | Distinct codes for other current conditions such as `merge_ready`, `conflict`, `review_requested`, `approval_required` and `queued_for_merge`. Omit when empty. Sort both code arrays by byte order. |
 
 For verified CI coverage, omit zero buckets. An empty object means no checks. Sum the buckets for the total. Never count missing evidence as zero. For incomplete CI or thread data, use null for the affected aggregate and name the gap. Use `"inapplicable"` for verified exclusions. Preserve known facts from partial reads in detail. If a gap affects a signal with pending findings, keep those findings in the pending count.
@@ -268,7 +278,7 @@ For verified CI coverage, omit zero buckets. An empty object means no checks. Su
 The following example represents the same mixed check as the [walkthrough](#check-one-session). It exits 3.
 
 ```json
-{"v":1,"outcome":"partial","write":"committed","scope":{"session":"s1"},"counts":{"selected":2,"complete":1,"incomplete":1,"new":1,"pending":1,"new_pending":0},"rows":[{"id":"p7","pr":"github.com/example/lib#42","state":"open","last_complete":"2026-01-12T15:00:00Z","last_change":"2026-01-12T15:00:00Z","unresolved":0,"ci":{"failed":1},"pending":1,"pending_id":"c8","new":["approved"]},{"id":"p9","pr":"github.com/example/api#9","state":"open","unresolved":null,"ci":{"passed":2},"last_attempt":"2026-01-12T15:00:00Z","last_complete":"2026-01-12T13:00:00Z","last_change":null,"gaps":[{"signal":"reviews","code":"denied","retry":"after_fix"},{"signal":"threads","code":"denied","retry":"after_fix"}]}],"page":{"shown":2,"total":2,"next":null}}
+{"scope":{"session":"s1"},"counts":{"selected":2,"complete":1,"incomplete":1,"new":1,"pending":1,"new_pending":0},"page":{"shown":2,"total":2,"next":null},"items":[{"id":"p7","pr":"github.com/example/lib#42","state":"open","last_complete":"2026-01-12T15:00:00Z","last_change":"2026-01-12T15:00:00Z","unresolved":0,"ci":{"failed":1},"pending":1,"pending_id":"c8","new":["approved"]},{"id":"p9","pr":"github.com/example/api#9","state":"open","unresolved":null,"ci":{"passed":2},"last_attempt":"2026-01-12T15:00:00Z","last_complete":"2026-01-12T13:00:00Z","last_change":null,"gaps":[{"signal":"reviews","code":"denied"},{"signal":"threads","code":"denied"}]}]}
 ```
 
 Here p7 has one failed check and no unresolved comments. On p9, two checks passed. GitHub denied access to review threads, so the unresolved comment count is unknown. If only reviews are unavailable, keep the verified count. Each unknown count needs a gap that explains which input is missing.
@@ -290,46 +300,45 @@ After checking access, retry with `unfinished status --item p9 --json`. If p9 st
 Example result for `unfinished ack c8 --json`
 
 ```json
-{"v":1,"outcome":"ok","write":"committed","accepted":["c8"]}
+{"accepted":["c8"]}
 ```
 
 Example result for `unfinished status --session missing --json`
 
 ```json
-{"v":1,"outcome":"invalid","write":"none","error":{"code":"unknown_id","field":"session","retry":"after_fix","action":"list"}}
+{"error":{"code":"unknown_id","message":"Unknown session ID.","field":"session"}}
 ```
 
 Omit empty ID arrays from acknowledgment results. Each omitted acknowledgment category has count zero.
 
-Selection fields (`scope`, `counts`, `rows` and `page`) apply only after successful selection. Omit them on input errors. If an operational failure prevents computing a result, omit unavailable fields and identify the failure in `error`.
+Selection fields (`scope`, `counts`, `items` and `page`) apply only after successful selection. Omit them on input errors. If an operational failure prevents computing a result, omit unavailable fields and identify the failure in `error`.
 
 | Field | Type and meaning |
 | --- | --- |
-| `v`, `outcome`, `write` | Required on every result. Integer format version, exit category string and write state string. `none` means no durable change, `committed` means at least one confirmed write with no uncertain writes. If any write remains uncertain, `unknown` takes precedence. Return exit 1, `error.code:"commit_unknown"` and `retry:"inspect_first"`. Separate confirmed and uncertain references when safe. Verify durable state before retrying. |
 | `scope` | Required object on scoped queries. Echo explicit selectors without flag prefixes. Use `{"all":true}` when unscoped. Include supplied external session references with the session identity. |
 | `counts` | Required for status. Include `unchecked` on cancellation and whenever a failure leaves selected targets without a final result. Nonnegative integers across the whole selection before view and page limits. Complete plus incomplete plus any unchecked items equals selected. New includes informational changes. Pending includes new pending. Offline new counts are zero. |
 | `cleanup` | On status or manual apply, include only confirmed deletions. For example, `"cleanup":{"items":2,"objectives":1}` means one objective and its two PRs. Both fields are nonnegative integers. Count each PR once, including standalone PRs. Omit this object for previews, no deletions or an uncertain purge. Keep refresh counts separate. In text, print both totals on one line when present. |
-| `rows`, `page` | Required on collections, including empty arrays. Shown and total count rows on this page and across the filtered view. Next is a cursor string or null at the end. |
+| `items`, `page` | Status always returns an `items` array and a page after selection. Use `[]` for a known empty selection. Other collections use their command-specific array and the same page fields. Shown and total count rows on this page and across the filtered view. Next is a cursor string or null at the end. |
 | `objectives` | Include a summary array in default and objective-scoped status. Return an empty array when there are no objectives. Each entry gives the ID, name, completion flag and counts of verified required merges and required PRs. When objectives span pages, include a separate `objective_page` with `shown`, `total` and `next`. Apply the same limit and cursor rules as for PR rows. |
 | Normal PR row (neither placeholder nor discarded) | Required strings `id`, `pr`, `state` (open, merged, closed or unknown). Include `session` unless inherited from `scope.session`. Include `objective`, `platform`, `native_id` when present and absent from scope. Include `monitoring` for inactive items. |
 | Status freshness | Use registry observation times for these fields. Source event times do not establish freshness. On every normal status row include `last_complete` and `last_change`. Use null when unknown. Include `last_attempt` on incomplete rows and when it differs from `last_complete`. Otherwise the successful check time also identifies the attempt. Offline inspection preserves these times. Mark any values carried forward from a previous complete observation in `last_known`, an array of field names. |
 | Placeholder row | Require `placeholder:true`, `id`, `session`, `state:"unknown"` and `monitoring` (active or retired). Include `objective` and `role` (required or optional) together only while linked. Omit `pr`. An active placeholder includes a gap until reconnection. Keep the private matching key in the registry. |
 | `reasons` | Detail only. Array of concurrent facts. Each has a stable string code. Include applicable change ID, actor, `new:true` for a transition this run and `ack` for actionable changes (pending, accepted or resolved). Omit empty arrays of reasons and gaps. |
-| `gaps` | Required on incomplete rows. The redacted row defined in [scope and pages](#scope-and-pages) replaces all other fields when discarded. Each names the unknown signal, reason code and retry policy. Include `last_complete` on a normal row or null if never complete. Omit this timestamp for redacted rows and placeholders. Mark inapplicable signals separately in detail. |
-| `error` | Required on invalid, conflict and failed outcomes. Include code, retry policy and recovery action. Include field, affected IDs, suggested correction and UTC `retry_at` when known. |
-| Change detail | `id`, `item`, `pr`, `session`, `origin`, `kind` (baseline or transition), `observed_at`, `reason`, `before` and `after`. Include affected revision, resource, rule, link, acceptance and resolution evidence where applicable. |
+| `gaps` | Required on incomplete rows. The redacted row defined in [scope and pages](#scope-and-pages) replaces all other fields when discarded. Each names the unknown signal and a stable reason code. Include `retry_at` when a rate limit supplies a deadline. Preserve explicit safety restrictions such as `inspect_first`. Include `last_complete` on a normal row or null if never complete. Omit this timestamp for redacted rows and placeholders. Mark inapplicable signals separately in detail. |
+| `error` | On invalid input, conflicts and failures, return a stable `code` and a plain `message`. A handled cancellation may also include this object. Branch on the code. Never parse the message or echo secrets. Include `field` when it identifies the problem. Include timing or safety instructions only when the caller needs them. |
+| Change detail | Include `registry` (the saved registry ID) for offline identity checks. Return `id`, `item`, `pr`, `session`, `origin`, `kind` (baseline or transition), `observed_at`, `reason`, `before` and `after`. Include affected revision, resource, rule, link, acceptance and resolution evidence where applicable. |
 | Item detail | Expand the PR row with `origin`, `monitoring`, `baseline`, `last_attempt`, `last_complete`, `last_change`, signal facts and a safe inspection step for each reason. Label stale facts with their observation time. |
 
-In JSON, return `empty` with the applicable empty-selection code. Use strings for IDs and RFC 3339 UTC timestamps with a trailing Z. Use null for unknown timestamps, `unknown` for unavailable states and `inapplicable` for verified exclusions. Omit optional fields only when absent. Empty arrays mean a known empty collection. Ignore additive fields. Stop automated action on unsupported versions, unrecognized outcomes or unknown states relevant to that action. Breaking changes to selection, effects, types or exit meanings require a new major interface version and migration instructions.
+In JSON, return `empty` with the applicable empty-selection code. Use strings for IDs and RFC 3339 UTC timestamps with a trailing Z. Use null for unknown timestamps, `unknown` for unavailable states and `inapplicable` for verified exclusions. Omit optional fields only when absent. Empty arrays mean a known empty collection. Ignore additive fields. Stop automated action on unsupported versions, unrecognized exit codes or unknown states relevant to that action. Breaking changes to selection, effects, types or exit meanings require a new major interface version and migration instructions.
 
 #### How a script can recover
 
-Read the process exit code and parse one complete JSON object. Verify that `v` is supported and that `outcome` matches the [exit table](#failure-cases). If output is missing, truncated or inconsistent, stop automated changes. Inspect the original scope offline before retrying a write.
+Capture the exit code and one complete JSON object. Check the [exit table](#failure-cases) and the fields for the requested command. If output is missing, truncated or inconsistent, stop automated changes. Inspect the original scope offline before retrying a write.
 
 **Stale page, exit 4.** A caller reads a page of pending changes. Another session accepts a change before the caller requests the next page.
 
 ```json
-{"v":1,"outcome":"conflict","write":"none","error":{"code":"restart_page","retry":"reselect","action":"restart_page"}}
+{"error":{"code":"restart_page","message":"The selection changed. Start again at the first page."}}
 ```
 
 Discard the old pages. Run the original pending query with the same selectors and start at the first page. Do not combine IDs from different selections or reuse the rejected cursor.
@@ -337,20 +346,28 @@ Discard the old pages. Run the original pending query with the same selectors an
 **Cancelled before a write, exit 130.** The caller interrupts `unfinished ack c8 --json`. The registry confirms rollback.
 
 ```json
-{"v":1,"outcome":"cancelled","write":"none"}
+{"error":{"code":"cancelled","message":"Acknowledgment cancelled. No changes saved."}}
 ```
 
 This command accepted nothing. Respect the interruption. A later command can check whether c8 still needs attention.
 
+**Confirmed save failure, exit 1.** The registry rejects the write and confirms that nothing changed.
+
+```json
+{"error":{"code":"write_failed","message":"Could not save the acknowledgment for c8."}}
+```
+
 **Interrupted during commit, exit 1.** The same caller loses confirmation while the registry commits c8. The command can still write its response.
 
 ```json
-{"v":1,"outcome":"failed","write":"unknown","registry":"r1","operation":"ack","uncertain_ids":["c8"],"error":{"code":"commit_unknown","retry":"inspect_first","action":"inspect_history"}}
+{"error":{"code":"save_unconfirmed","message":"Could not confirm whether c8 was acknowledged."}}
 ```
 
-For an uncertain registry mutation, return the original registry ID in `registry` and the attempted command in `operation`. Both `confirmed_ids` and `uncertain_ids` refer to change IDs for acknowledgment and item IDs for refresh. For other mutations use the [operation-specific recovery steps](#failure-cases). Never expose provisional IDs.
+Use the registry error code `write_failed` only when the registry confirms that the affected write failed. Use `save_unconfirmed` when it may have committed. Both exit 1. Never infer rollback from a lost response. The caller already knows the IDs it supplied to an atomic `ack`.
 
-Run `unfinished show c8 --json` offline. A successful lookup includes the saved registry ID in `registry`. Compare it with r1 before inspecting the related item's history. Stop on a mismatch, `wrong_registry` or a missing record. A registry path alone cannot establish identity. Do not report c8 as accepted or retry it automatically. If the evidence is unavailable, the outcome remains unknown.
+Run `unfinished show c8 --json` offline. Verify the returned registry ID against the original registry when known. Inspect the related item's history. If the intent still applies, repeating the exact same IDs in the same registry accepts only those still pending. The [batch rules](#accept-work-and-edit-registrations) reject a missing, expired or foreign ID before writing anything. A later edit has a different ID. Never rebuild a retry batch from the current pending list. A later receipt establishes current state, not which attempt first recorded it.
+
+For operations that can commit in parts, preserve confirmed effects separately from uncertain ones. For example, if a refresh saves p7 and loses confirmation for p9, include `"confirmed_ids":["p7"],"uncertain_ids":["p9"]` with the error. Include the registry identity and operation reference when needed to locate the affected records. Never expose provisional IDs. Use the [recovery rules](#failure-cases) for destructive operations.
 
 ## Package, class, and method interfaces
 
@@ -372,24 +389,24 @@ Keep Cobra and Bubble Tea types out of application requests. Only the process en
 
 Scripts can use the process exit code without parsing text. The code describes whether Unfinished completed the requested operation. Use `--json` to decide which PRs need attention. For example, a single verified CI failure exits 0 with `"ci":{"failed":1}`. If Unfinished cannot read the CI result, status exits 3 with a gap. Text and JSON use the same exit codes. Never treat partial coverage as proof that all checks passed.
 
-| Exit and outcome | Trigger | State and retry behavior | Recovery |
+| Exit and internal category | Trigger | State and retry behavior | Recovery |
 | --- | --- | --- | --- |
 | 0 `ok` | Complete inspection, empty match, successful mutation or preview | A failed build still exits 0. | Inspect reasons and pending work. |
 | 2 `invalid` | Bad syntax, unsupported combination or unknown ID | No writes or network reads. | Correct the indicated field. |
-| 3 `partial` | One or more requested PRs lack complete evidence, even if all failed | Keep verified facts and pending work. Offline status repeats saved gaps. | For `reselect`, repeat the original selection. For `selector_gone`, stop and inspect locally. Otherwise follow each retry code. |
+| 3 `partial` | One or more requested PRs lack complete evidence, even if all failed | Keep verified facts and pending work. Offline status repeats saved gaps. | For `reselect`, repeat the original selection. For `selector_gone`, stop and inspect locally. For rate limits, honor `retry_at`. Resolve access failures before checking again. |
 | 4 `conflict` | Stale preview, conflicting registration or `restart_page` | No changes from the rejected operation. | Inspect current values and repeat selection or preview. |
 | 1 `failed` | Registry, configuration, lock, diagnostic or output failure | Preserve committed items. Report uncertain writes. | Read local state before replaying a mutation. |
 | 130 `cancelled` | Handled interrupt | Stop scheduling reads. Report completed and unchecked IDs where possible. | Inspect history and refresh outstanding items. |
 
-A failed output write takes precedence. Otherwise report operational failure before cancellation, cancellation before partial coverage. If a commit cannot be verified, preserve any confirmed results. Use the recovery action below. When safe, return separate `confirmed_ids` and `uncertain_ids` arrays. Limit each to 50 IDs. If more exist, give exact totals and an offline cursor for each remaining list. If storage cannot support continuation, mark the list incomplete and require inspection of the entire original scope. Use `retry` values `reselect` (original selection only), `now`, `after_fix`, `at_time` (with `retry_at`) or `inspect_first`. Distinguish `denied`, `not_found_or_hidden`, `credentials_missing`, `rate_limited`, `unreachable`, `timeout`, `incomplete_read`, `lock_timeout`, `incompatible_data` and `write_failed`. Never reset a registry automatically. After lost output, use the same reconciliation steps as for an uncertain commit.
+A failed output write takes precedence. Otherwise report operational failure before cancellation, cancellation before partial coverage. If a commit cannot be verified, preserve any confirmed results. Use the recovery steps below. When safe, return separate `confirmed_ids` and `uncertain_ids` arrays. Limit each to 50 IDs. If more exist, give exact totals and an offline cursor for each remaining list. If storage cannot support continuation, mark the list incomplete and require inspection of the entire original scope. Omit routine `retry` and `action` fields. Use `retry_at` for a known UTC deadline. Reserve `retry` for restrictions such as `reselect` (original selection only) and `inspect_first`. Distinguish `denied`, `not_found_or_hidden`, `credentials_missing`, `rate_limited`, `unreachable`, `timeout`, `incomplete_read`, `lock_timeout`, `incompatible_data` and `write_failed`. Never reset a registry automatically. After lost output, use the same reconciliation steps as for an uncertain commit.
 
-| Operation | Error action | Offline reconciliation |
-| --- | --- | --- |
-| Refresh or acknowledgment | `inspect_history` | Read `history --item ID` or `history --session ID`. Verify each change before retry. Repeating the same acknowledgment set cannot accept later edits. |
-| Retention cleanup | `inspect_registrations` | Return the operation ID with the uncertain outcome. Use `cleanup --inspect ID` to check the [cleanup marker](registry.md#recover-a-cleanup) offline. Inspect saved item and objective IDs offline with `list` and `objective list`. Missing records alone cannot establish who deleted them. Keep unresolved outcomes unknown. Never replay a purge automatically. |
-| Clear | `inspect_registrations` | Run `list --repo HOST/OWNER/REPO` in the original registry. Compare every page with the preview IDs. Expect absent standalone IDs and redacted placeholders for linked items. Deleted history cannot confirm the outcome. |
-| Registration, association or monitoring | `inspect_registrations` | Inspect `list` and `show ID` for current associations and monitoring state. |
-| Objective or configuration | `inspect_objectives` or `inspect_config` | Compare `objective list` and `show ID`, or `config show`, with the intended change. |
+| Operation | Offline reconciliation |
+| --- | --- |
+| Refresh or acknowledgment | Read `history --item ID` or `history --session ID`. Verify each change before retry. Repeating the same acknowledgment set cannot accept later edits. |
+| Retention cleanup | Return the operation ID with the uncertain outcome. Use `cleanup --inspect ID` to check the [cleanup marker](registry.md#recover-a-cleanup) offline. Inspect saved item and objective IDs offline with `list` and `objective list`. Missing records alone cannot establish who deleted them. Keep unresolved outcomes unknown. Never replay a purge automatically. |
+| Clear | Run `list --repo HOST/OWNER/REPO` in the original registry. Compare every page with the preview IDs. Expect absent standalone IDs and redacted placeholders for linked items. Deleted history cannot confirm the outcome. |
+| Registration, association or monitoring | Inspect `list` and `show ID` for current associations and monitoring state. |
+| Objective or configuration | Compare `objective list` and `show ID`, or `config show`, with the intended change. |
 
 Never replay a clear automatically. If targets remain, obtain a fresh preview and explicit confirmation. If any registration is new, replaced or reconnected, stop and review the changed scope. Never use the original confirmation to delete new data. If the original list is unavailable, leave the outcome unknown.
 
@@ -414,7 +431,7 @@ Run each scenario with a disposable registry and controlled GitHub responses. Ca
 | [FR-036](../../prds/001-unfinished.md#fr-036) | Page 51 rows, reorder work and interrupt a later refresh. | 50 then one on unchanged data. Changed selection forces restart. History preserves committed transitions. |
 | [FR-036](../../prds/001-unfinished.md#fr-036) | Read one PR with 1,001 pending edits and a missing signal. | By default, report 1,001 pending and the first pending ID without individual reasons. With `--details`, five reasons, a gap and an offline cursor. Collect 1,001 unique IDs without another read. |
 | [NFR-006](../../prds/001-unfinished.md#nfr-006) | Inject hostile links, terminal controls, forged session instructions and canary credentials. | No unsafe links, active escapes, routing changes or leaked credentials in output, stored data or requests to other hosts or ports. |
-| [FR-035](../../prds/001-unfinished.md#fr-035) | Confirm one write and lose confirmation of the next. | Exit 1 with `write:"unknown"`. Verify the second ID before retrying. Preserve the first commit. |
+| [FR-035](../../prds/001-unfinished.md#fr-035) | Confirm one write and lose confirmation of the next. | Exit 1 with `error.code:"save_unconfirmed"`. Verify the second ID before retrying. Preserve the first commit. |
 | [FR-033](../../prds/001-unfinished.md#fr-033) | Preview clearing 51 items. Change one after reading page two. | Only page two supplies the apply token. Applying it exits 4 and clears nothing. |
 | [FR-034](../../prds/001-unfinished.md#fr-034) | Compare default and detailed JSON for a failed check with a linked job and one accepted inline comment in an unresolved thread. | One failed check, one unresolved comment and one accepted finding in both views. Both expose the pending failure ID. Only details include the accepted comment ID and check metadata. Deny thread access and verify null with a gap. |
 | [FR-047](../../prds/001-unfinished.md#fr-047) | Lose clear confirmation for standalone and linked PRs, then register another PR in the repository. | Offline reconciliation identifies the new ID. The old token cannot delete it. |
@@ -438,7 +455,13 @@ Before freezing version 1, the maintainer must capture golden transcripts for ea
   - **Resolution** — Yes. [Accept immediately](#accept-work-and-edit-registrations) unless the caller requests `--preview`.
 - [x] **Q-003 — Which exit codes should callers use?**
   - **Resolution** — The project owner approved the [six exit codes](#failure-cases) for text and JSON output.
-- [ ] **Q-004 — Should every JSON response include `v`, `outcome` and `write`?**
+- [x] **Q-004 — Should every JSON response include `v`, `outcome` and `write`?**
+  - **Resolution** — Use [command-specific results](#read-a-command-result). Keep the exit code and omit routine outcome and write fields.
+- [ ] **Q-005 — Should each result include `v`, or should callers check it through `version --json`?**
   - **Blocks** — Freezing version 1. Exact secondary command payloads, signal codes, cursor representation and platform settings paths remain open.
   - **Owner and method** — Maintainer supplies schemas and fixtures. Project owner reviews the [mixed check](#default-status-summary) and [recovery examples](#how-a-script-can-recover) with representative callers.
   - **Resolution** — Pending in [structured output](#structured-output).
+- [ ] **Q-006 — Should `ack` distinguish an unconfirmed save from a confirmed failure?**
+  - **Blocks** — Final acknowledgment error handling.
+  - **Owner and method** — The owner reviews [interrupted acknowledgment](#how-a-script-can-recover) and the exact-ID replay cases.
+  - **Resolution** — The draft uses the shared code. The caller can repeat the same IDs under the batch rules but cannot assume the first attempt failed.
