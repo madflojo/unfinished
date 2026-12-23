@@ -16,7 +16,7 @@ type graph map[string][]string
 
 // TestProductionImports reads the active build's imports without test dependencies.
 func TestProductionImports(t *testing.T) {
-	cmd := exec.CommandContext(t.Context(), "go", "list", "-json=ImportPath,Imports,Incomplete", "./...")
+	cmd := exec.CommandContext(t.Context(), "go", "list", "-json=ImportPath,Imports,Incomplete,GoFiles,CgoFiles", "./...")
 	cmd.Dir = "../.."
 	var diag bytes.Buffer
 	cmd.Stderr = &diag
@@ -29,7 +29,13 @@ func TestProductionImports(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := g.check(); err != nil {
-		t.Error(err)
+		t.Fatal(err)
+	}
+
+	for _, guard := range guardedPackages() {
+		if err := g.checkRoot(guard.path, guard.landed); err != nil {
+			t.Error(err)
+		}
 	}
 }
 
@@ -39,9 +45,10 @@ func readGraph(r io.Reader) (graph, error) {
 	dec := json.NewDecoder(r)
 	for {
 		var pkg struct {
-			ImportPath string
-			Imports    []string
-			Incomplete bool
+			ImportPath        string
+			Imports           []string
+			Incomplete        bool
+			GoFiles, CgoFiles []string
 		}
 		err := dec.Decode(&pkg)
 		if err == io.EOF {
@@ -58,6 +65,10 @@ func readGraph(r io.Reader) (graph, error) {
 		}
 		if name == "" || pkg.Incomplete {
 			return nil, fmt.Errorf("incomplete package %q", pkg.ImportPath)
+		}
+		// A directory containing only tests cannot satisfy a production guard.
+		if len(pkg.GoFiles) == 0 && len(pkg.CgoFiles) == 0 {
+			continue
 		}
 		if _, exists := g[name]; exists {
 			return nil, fmt.Errorf("duplicate package %q", name)
@@ -84,9 +95,36 @@ func readGraph(r io.Reader) (graph, error) {
 	return g, nil
 }
 
+type guard struct {
+	path   string
+	landed bool
+}
+
+// Set landed in the same change that introduces each production package.
+func guardedPackages() []guard {
+	return []guard{
+		{path: "pkg/tracking"},
+		{path: "pkg/app"},
+		{path: "pkg/source/github"},
+	}
+}
+
+// checkRoot keeps package renames from silently disabling a rule.
+func (g graph) checkRoot(root string, landed bool) error {
+	_, present := g[root]
+	if landed && !present {
+		return fmt.Errorf("missing guarded package %s", root)
+	}
+	if present && !landed {
+		return fmt.Errorf("mark %s as landed in guardedPackages", root)
+	}
+	return nil
+}
+
 // check follows production edges from each guarded package as it lands.
 func (g graph) check() error {
-	for _, root := range []string{"pkg/tracking", "pkg/app", "pkg/source/github"} {
+	for _, guard := range guardedPackages() {
+		root := guard.path
 		queue := []string{root}
 		paths := map[string]string{root: root}
 		for len(queue) > 0 {

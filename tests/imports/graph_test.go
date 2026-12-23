@@ -52,16 +52,16 @@ func TestRules(t *testing.T) {
 
 // TestReadGraph rejects incomplete evidence even outside the guarded packages.
 func TestReadGraph(t *testing.T) {
-	const root = `{"ImportPath":"` + module + `"}`
+	const root = `{"GoFiles":["p.go"],"ImportPath":"` + module + `"}`
 	for _, tc := range []struct {
 		name, data string
 	}{
 		{"empty", ""},
-		{"missing root", `{"ImportPath":"` + module + `/pkg/app"}`},
+		{"missing root", `{"GoFiles":["p.go"],"ImportPath":"` + module + `/pkg/app"}`},
 		{"truncated", root + "{"},
 		{"missing name", root + "{}"},
-		{"incomplete", `{"ImportPath":"` + module + `","Incomplete":true}`},
-		{"missing dependency", `{"ImportPath":"` + module + `","Imports":["` + module + `/pkg/app"]}`},
+		{"incomplete", `{"GoFiles":["p.go"],"ImportPath":"` + module + `","Incomplete":true}`},
+		{"missing dependency", `{"GoFiles":["p.go"],"ImportPath":"` + module + `","Imports":["` + module + `/pkg/app"]}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, err := readGraph(strings.NewReader(tc.data)); err == nil {
@@ -74,15 +74,42 @@ func TestReadGraph(t *testing.T) {
 // TestProductionPath verifies the route from go list records to a lint finding.
 func TestProductionPath(t *testing.T) {
 	data := strings.ReplaceAll(`
-{"ImportPath":"MODULE"}
-{"ImportPath":"MODULE/pkg/app","Imports":["MODULE/pkg/helper","fmt","MODULE-other/pkg/cli"],"TestImports":["MODULE/pkg/tui"]}
-{"ImportPath":"MODULE/pkg/helper","Imports":["MODULE/pkg/source/github"]}
-{"ImportPath":"MODULE/pkg/source/github"}`, "MODULE", module)
+{"GoFiles":["p.go"],"ImportPath":"MODULE"}
+{"GoFiles":["p.go"],"ImportPath":"MODULE/pkg/app","Imports":["MODULE/pkg/helper","fmt","MODULE-other/pkg/cli"],"TestImports":["MODULE/pkg/tui"]}
+{"ImportPath":"MODULE/pkg/tracking","TestGoFiles":["p_test.go"]}
+{"CgoFiles":["p.go"],"ImportPath":"MODULE/pkg/helper","Imports":["MODULE/pkg/source/github"]}
+{"GoFiles":["p.go"],"ImportPath":"MODULE/pkg/source/github"}`, "MODULE", module)
 	g, err := readGraph(strings.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, ok := g["pkg/tracking"]; ok {
+		t.Fatal("test-only package counted as production")
+	}
 	if err := g.check(); err == nil || !strings.Contains(err.Error(), "pkg/app -> pkg/helper -> pkg/source/github") {
 		t.Fatalf("expected indirect provider import, got %v", err)
+	}
+}
+
+// TestGuardedRoot distinguishes a planned package from one that disappeared.
+func TestGuardedRoot(t *testing.T) {
+	const root = "pkg/app"
+	for _, tc := range []struct {
+		name   string
+		g      graph
+		landed bool
+		want   string
+	}{
+		{"pending", graph{}, false, ""},
+		{"first appearance", graph{root: nil}, false, "mark pkg/app as landed"},
+		{"no dependencies", graph{root: nil}, true, ""},
+		{"renamed", graph{"pkg/application": nil}, true, "missing guarded package pkg/app"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := tc.g.checkRoot(root, tc.landed)
+			if (err != nil) != (tc.want != "") || (err != nil && !strings.Contains(err.Error(), tc.want)) {
+				t.Fatalf("checkRoot() = %v, want %q", err, tc.want)
+			}
+		})
 	}
 }
