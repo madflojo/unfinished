@@ -436,7 +436,9 @@ Before freezing version 1, the maintainer must capture golden transcripts for ea
   - **Resolution** — Yes. See [scope and pages](#scope-and-pages) and [objective progress](#default-status-summary).
 - [x] **Q-002 — Should explicit acknowledgment IDs be enough to commit?**
   - **Resolution** — Yes. [Accept immediately](#accept-work-and-edit-registrations) unless the caller requests `--preview`.
-- [ ] **Q-003 — Are the compact result and exit categories sufficient for clients?**
+- [x] **Q-003 — Which exit codes should callers use?**
+  - **Resolution** — The project owner approved the [six exit codes](#failure-cases) for text and JSON output.
+- [ ] **Q-004 — Should every JSON response include `v`, `outcome` and `write`?**
   - **Blocks** — Freezing version 1. Exact secondary command payloads, signal codes, cursor representation and platform settings paths remain open.
   - **Owner and method** — Maintainer supplies schemas and fixtures. Project owner reviews the [mixed check](#default-status-summary) and [recovery examples](#how-a-script-can-recover) with representative callers.
-  - **Resolution** — Pending in [structured output](#structured-output) and [failure cases](#failure-cases).
+  - **Resolution** — Pending in [structured output](#structured-output).
