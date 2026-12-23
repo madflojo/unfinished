@@ -8,6 +8,7 @@ import (
 	"github.com/madflojo/unfinished/pkg/cli"
 )
 
+// FuzzJSON checks that even malformed arguments produce one JSON result and no diagnostics.
 func FuzzJSON(f *testing.F) {
 	for _, s := range []string{"version", "--bad", "--json", "--help", "--", ""} {
 		f.Add(s)

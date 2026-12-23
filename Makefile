@@ -18,8 +18,8 @@ lint: .golangci-lint-version
 
 tests:
 	@for layer in ./pkg/... ./tests/acceptance; do \
-		packages=$$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' "$$layer") || exit 1; \
-		test -n "$$packages" || { echo "Missing tests in $$layer" >&2; exit 1; }; \
+		tests=$$(go test -list '^(Test|Fuzz)' "$$layer") || exit 1; \
+		printf '%s\n' "$$tests" | grep -Eq '^(Test|Fuzz)' || { echo "Missing tests in $$layer" >&2; exit 1; }; \
 	done
 	go test -race -cover . ./pkg/...
 	go test -count=1 ./tests/acceptance
