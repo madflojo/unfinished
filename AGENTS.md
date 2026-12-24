@@ -91,8 +91,9 @@ on Linux or Windows.
 - On macOS, the tests sandbox the CLI and shells even outside CI. The sandbox
   stops outbound IP connections and reads of the seeded registry. A missing
   file can return a lookup error before the sandbox sees the request.
-  Use the Linux trace to check the absent registry case on Linux.
-  A passing macOS test alone cannot rule out that lookup on macOS.
+  Each shell also runs with a registry link to a missing target. The
+  sandbox can intercept the link lookup even when the CLI ignores the
+  missing target. Only Linux traces attempts against a completely absent path.
 
 ## Review and authority
 

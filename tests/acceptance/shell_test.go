@@ -17,6 +17,10 @@ import (
 // Supply Bash's cursor state and capture Zsh's candidates before display.
 func TestShellCompletion(t *testing.T) {
 	binary := buildBinary(t)
+	states := []string{"absent", "seeded"}
+	if runtime.GOOS == "darwin" {
+		states = append(states, "missing-target")
+	}
 
 	for _, tc := range []struct {
 		shell, program string
@@ -57,14 +61,17 @@ $line = "unfinished version --j"
 				t.Fatal(err)
 			}
 
-			for _, state := range []string{"absent", "seeded"} {
+			for _, state := range states {
 				t.Run(state, func(t *testing.T) {
 					// Keep the registry outside the working directory. Fish
 					// inspects nearby filenames while completing flags.
 					dir, home := t.TempDir(), t.TempDir()
 
 					// Until the registry has a schema, use a nonempty file with a private marker.
-					if state == "seeded" {
+					switch state {
+					case "missing-target":
+						missingRegistry(t, home)
+					case "seeded":
 						if err := os.WriteFile(filepath.Join(home, "registry.db"), []byte("private-objective"), 0o600); err != nil {
 							t.Fatal(err)
 						}
@@ -82,6 +89,20 @@ $line = "unfinished version --j"
 				})
 			}
 		})
+	}
+}
+
+// missingRegistry gives the sandbox a link to intercept even though the
+// registry itself is absent. A bare missing path can bypass the sandbox.
+func missingRegistry(t *testing.T, home string) {
+	t.Helper()
+
+	path := filepath.Join(home, "registry.db")
+	if err := os.Symlink("missing", path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("expected missing registry target, got %v", err)
 	}
 }
 
