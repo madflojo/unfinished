@@ -21,6 +21,9 @@ Trace a caller through the changed code to the result a user sees.
   match wrapped sentinel errors with `errors.Is`.
 - Explain what the simpler version preserves. A shorter implementation that
   drops cancellation, input validation or recovery fails the same review.
+- Can you scan the [logical steps](AGENTS.md#write-code-that-is-easy-to-review)
+  and tell what each helper promises? Point to the specific step or field
+  that confused you when asking for spacing or documentation changes.
 
 ## What would break it?
 
@@ -39,6 +42,9 @@ assertions before relying on a passing test.
   still pass if you removed the fix? Try that in a disposable checkout.
   Check relevant fuzz properties and benchmarks before accepting a claim
   about unusual inputs or speed.
+- **CI.** Could a required check pass without running its tests? Try an
+  empty test selection or a missing dependency. For an executable test,
+  confirm that the built command ran and that the test checked its output.
 
 ## What did you verify?
 
@@ -62,3 +68,15 @@ on the base and on that change.
 > `starting` before the JSON object. The [CLI contract](docs/specs/implementation/cli-contract.md#structured-output)
 > requires one JSON object. A script cannot decode the first byte.
 > Remove the startup message.
+
+## Learn from every ten merged PRs
+
+Review each group of ten in merge order. Include review summaries, inline
+discussions and PR comments. Check the final changes before drawing a lesson.
+For example, three reports of tests passing without running may point to
+one missing check.
+
+Keep recurring advice for authors in [AGENTS.md](AGENTS.md) and questions
+for reviewers here. Update an existing rule before adding another. Link
+the supporting PRs in the change description. If the guides already cover
+the feedback, record that conclusion and leave the files alone.

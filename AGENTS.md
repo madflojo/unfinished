@@ -16,6 +16,17 @@ sessions. Callers decide who acts. PR tracking is still planned.
 Read the task spec and decisions before editing. Keep each PR to one verifiable change.
 Ask the owner before changing an accepted package boundary.
 
+## Write code that is easy to review
+
+- Start with the caller and the smallest change that meets the task.
+  Reuse existing code or the standard library before adding a dependency.
+- Separate setup, execution and result checks with blank lines in longer
+  functions and tests. Keep an operation next to its error check.
+- Document the purpose and constraints of Go types and functions, including
+  private helpers. Explain field meanings that callers could misinterpret.
+- Keep each rule in one place. Link tool instructions to the shared guide
+  and read tool versions from the existing project files.
+
 ## Where to make a change
 
 The executable currently provides help and version through `pkg/cli`.
