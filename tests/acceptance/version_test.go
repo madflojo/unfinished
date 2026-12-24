@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -46,12 +47,21 @@ func isolatedEnv(dir string) []string {
 // run executes a local command outside the checkout and checks for stray files.
 func run(t testing.TB, binary string, args ...string) (string, string, int) {
 	t.Helper()
+	return runWithInput(t, binary, nil, args...)
+}
+
+// runWithInput passes redirected input directly to the child process.
+func runWithInput(t testing.TB, binary string, input *os.File, args ...string) (string, string, int) {
+	t.Helper()
 	dir := t.TempDir()
 
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, binary, args...)
+	if input != nil {
+		cmd.Stdin = input
+	}
 	cmd.Dir = dir
 	cmd.Env = isolatedEnv(dir)
 
@@ -176,6 +186,63 @@ func TestHelp(t *testing.T) {
 				json.Unmarshal([]byte(out), &result) != nil || result.V != 1 || result.Outcome != "ok" ||
 				result.Write != "none" || result.Text+"\n" != text {
 				t.Fatalf("JSON exit %d, stdout %q, stderr %q", code, out, diag)
+			}
+		})
+	}
+}
+
+// TestRedirectedHelp checks that a bare command neither waits for nor consumes stdin.
+func TestRedirectedHelp(t *testing.T) {
+	binary := buildBinary(t)
+	help, diag, code := run(t, binary, "--help")
+	if code != 0 || diag != "" || !strings.Contains(help, "unfinished [command]") {
+		t.Fatalf("explicit help: exit %d, stdout %q, stderr %q", code, help, diag)
+	}
+
+	for _, tc := range []struct {
+		name  string
+		input string
+	}{
+		{"idle pipe", ""},
+		{"queued input", "reserved for the next command\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reader, writer, err := os.Pipe()
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				if err := reader.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+			t.Cleanup(func() {
+				if writer != nil {
+					if err := writer.Close(); err != nil {
+						t.Error(err)
+					}
+				}
+			})
+
+			if tc.input != "" {
+				if _, err := io.WriteString(writer, tc.input); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			// Keep the writer open so an attempted read cannot succeed on EOF.
+			out, diag, code := runWithInput(t, binary, reader)
+			if code != 0 || diag != "" || out != help {
+				t.Fatalf("bare command: exit %d, stdout %q, stderr %q", code, out, diag)
+			}
+
+			if err := writer.Close(); err != nil {
+				t.Fatal(err)
+			}
+			writer = nil
+			remaining, err := io.ReadAll(reader)
+			if err != nil || string(remaining) != tc.input {
+				t.Fatalf("remaining stdin %q, want %q, error %v", remaining, tc.input, err)
 			}
 		})
 	}
