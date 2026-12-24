@@ -25,7 +25,7 @@ In this planned workflow, PR #42 has one failed build and no other issues.
 
 ## Project status
 
-Contributors can find the [local build target](Makefile) and the [minimum Go version](go.mod) in the repository.
+The examples assume `unfinished` is on your `PATH`. For contributors, [`make build`](Makefile) writes `./unfinished` in the repository root by default. From that directory, use `./unfinished --help` or `./unfinished version --json`. See [go.mod](go.mod) for the minimum Go version.
 
 The [product requirements](docs/prds/001-unfinished.md) and three architecture levels are approved.
 
