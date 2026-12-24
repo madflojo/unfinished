@@ -30,7 +30,8 @@ _init_completion() { words=(unfinished version --j); cword=2; cur=--j; prev=vers
 __start_unfinished
 echo "${COMPREPLY[*]}"`}},
 		{"zsh", "zsh", []string{"-f", "-c", `
-autoload -Uz compinit && compinit -D || exit 1
+# Ignore insecure completion directories instead of prompting on a headless runner.
+autoload -Uz compinit && compinit -i -D || exit 1
 source ./script || exit 1
 [[ ${_comps[unfinished]} == _unfinished ]] || exit 1
 words=(unfinished version --j)
