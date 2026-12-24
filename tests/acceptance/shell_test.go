@@ -17,6 +17,7 @@ import (
 // Supply Bash's cursor state and capture Zsh's candidates before display.
 func TestShellCompletion(t *testing.T) {
 	binary := buildBinary(t)
+
 	for _, tc := range []struct {
 		shell, program string
 		args           []string
@@ -55,21 +56,25 @@ $line = "unfinished version --j"
 			if err != nil {
 				t.Fatal(err)
 			}
+
 			for _, state := range []string{"absent", "seeded"} {
 				t.Run(state, func(t *testing.T) {
 					// Keep the registry outside the working directory. Fish
 					// inspects nearby filenames while completing flags.
 					dir, home := t.TempDir(), t.TempDir()
+
 					// Until the registry has a schema, use a nonempty file with a private marker.
 					if state == "seeded" {
 						if err := os.WriteFile(filepath.Join(home, "registry.db"), []byte("private-objective"), 0o600); err != nil {
 							t.Fatal(err)
 						}
 					}
+
 					script := shellOutput(t, dir, home, binary, binary, "completion", tc.shell)
 					if err := os.WriteFile(filepath.Join(dir, "script"), script, 0o600); err != nil {
 						t.Fatal(err)
 					}
+
 					out := shellOutput(t, dir, home, binary, path, tc.args...)
 					if strings.TrimSpace(string(out)) != "--json" {
 						t.Fatalf("complete version --j: output %q", out)
@@ -85,40 +90,48 @@ $line = "unfinished version --j"
 // ignored registry reads and failed network calls also fail the test.
 func shellOutput(t *testing.T, dir, home, binary, program string, args ...string) []byte {
 	t.Helper()
+
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
+
 	var trace string
 	if os.Getenv("CI") != "" && runtime.GOOS == "linux" {
 		trace = filepath.Join(t.TempDir(), "calls")
 		args = append([]string{"-qq", "-f", "-Y", "-s", "4096", "-e", "trace=%file,%network", "-o", trace, "--", program}, args...)
 		program = "strace"
 	}
+
 	cmd := offlineCommand(ctx, program, args...)
 	cmd.Dir = dir
 	cmd.Env = append(isolatedEnv(home),
 		"POWERSHELL_TELEMETRY_OPTOUT=1",
 		"PATH="+filepath.Dir(binary)+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
+
 	var diag bytes.Buffer
 	cmd.Stderr = &diag
 	out, err := cmd.Output()
 	if err != nil || diag.Len() != 0 {
 		t.Fatalf("%s: %v stderr %q", program, err, diag.String())
 	}
+
 	if trace != "" {
 		data, err := os.ReadFile(trace)
 		if err != nil {
 			t.Fatal(err)
 		}
+
 		if !bytes.Contains(data, []byte(`execve("`+binary+`"`)) {
 			t.Fatal("missing unfinished invocation in trace")
 		}
+
 		for line := range strings.Lines(string(data)) {
 			if forbiddenAccess(line) {
 				t.Fatalf("unexpected access: %s", line)
 			}
 		}
 	}
+
 	return out
 }
 
