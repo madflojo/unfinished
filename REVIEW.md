@@ -17,7 +17,11 @@ Trace a caller through the changed code to the result a user sees.
   whether they must change together before asking for a shared helper.
 - Can a reader tell who owns the data and handles errors? Check the
   [package boundaries](AGENTS.md#where-to-make-a-change), including indirect
-  imports. Keep provider types in adapters. Check that callers can still
+  imports. For example, flag `pkg/app → helper → pkg/source/github` even
+  if the helper hides the provider. Wiring the provider in `main` is valid.
+  Use `go list -json ./...` to trace uncertain paths. Report the path and
+  the rule it breaks. If the listing fails, explain what remains unverified.
+- Keep provider types in adapters. Check that callers can still
   match wrapped sentinel errors with `errors.Is`.
 - Explain what the simpler version preserves. A shorter implementation that
   drops cancellation, input validation or recovery fails the same review.
@@ -68,15 +72,3 @@ on the base and on that change.
 > `starting` before the JSON object. The [CLI contract](docs/specs/implementation/cli-contract.md#structured-output)
 > requires one JSON object. A script cannot decode the first byte.
 > Remove the startup message.
-
-## Learn from every ten merged PRs
-
-Review each group of ten in merge order. Include review summaries, inline
-discussions and PR comments. Check the final changes before drawing a lesson.
-For example, three reports of tests passing without running may point to
-one missing check.
-
-Keep recurring advice for authors in [AGENTS.md](AGENTS.md) and questions
-for reviewers here. Update an existing rule before adding another. Link
-the supporting PRs in the change description. If the guides already cover
-the feedback, record that conclusion and leave the files alone.
