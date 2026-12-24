@@ -114,13 +114,35 @@ func shellOutput(t *testing.T, dir, home, binary, program string, args ...string
 			t.Fatal("missing unfinished invocation in trace")
 		}
 		for line := range strings.Lines(string(data)) {
-			// PowerShell probes IPv6 support at startup. Check socket
-			// creation for unfinished and address use for all processes.
-			socket := strings.Contains(line, "<unfinished>") && strings.Contains(line, "socket(AF_INET")
-			if socket || strings.Contains(line, "registry.db") || strings.Contains(line, "sa_family=AF_INET") {
+			if forbiddenAccess(line) {
 				t.Fatalf("unexpected access: %s", line)
 			}
 		}
 	}
 	return out
+}
+
+// strace -Y prints PID<comm> even for complete calls. The process name
+// <unfinished> differs from the interruption marker <unfinished ...>.
+// PowerShell probes IPv6 support, so only flag socket creation by our CLI.
+func forbiddenAccess(line string) bool {
+	socket := strings.Contains(line, "<unfinished>") && strings.Contains(line, "socket(AF_INET")
+	return socket || strings.Contains(line, "registry.db") || strings.Contains(line, "sa_family=AF_INET")
+}
+
+func TestForbiddenAccess(t *testing.T) {
+	for _, tc := range []struct {
+		line string
+		want bool
+	}{
+		{"211<unfinished> socket(AF_INET, SOCK_DGRAM, IPPROTO_IP) = 4", true},
+		{"212<unfinished> socket(AF_INET6, SOCK_STREAM, 0 <unfinished ...>", true},
+		{"213<pwsh> socket(AF_INET6, SOCK_DGRAM, 0 <unfinished ...>", false},
+		{"214<bash> connect(3, {sa_family=AF_INET6}, 28) = -1", true},
+		{`215<fish> openat(AT_FDCWD, "/tmp/registry.db", O_RDONLY) = -1`, true},
+	} {
+		if got := forbiddenAccess(tc.line); got != tc.want {
+			t.Errorf("forbiddenAccess(%q) = %v, want %v", tc.line, got, tc.want)
+		}
+	}
 }

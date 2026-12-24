@@ -16,9 +16,15 @@ import (
 // real-shell callbacks. Linux CI isolates the entire test step.
 func offlineCommand(ctx context.Context, program string, args ...string) *exec.Cmd {
 	if runtime.GOOS == "darwin" && os.Getenv("CI") != "" {
-		// macOS blocks access but skips the attempt assertion. A child
-		// can ignore a sandbox denial. Linux CI traces shell probes.
-		args = append([]string{"-p", `(version 1)(allow default)(deny network*)(deny file-read* file-write* (regex #"/registry[.]db$"))`, program}, args...)
+		// Stop denied reads of the seeded registry and outbound IP calls.
+		// Missing paths can return ENOENT before the policy runs. Deny
+		// other network operations without killing local PowerShell IPC.
+		const profile = `(version 1)
+(allow default)
+(deny network*)
+(deny network-outbound (remote ip) (with send-signal SIGKILL))
+(deny file-read* file-write* (with send-signal SIGKILL) (regex #"/registry[.]db$"))`
+		args = append([]string{"-p", profile, program}, args...)
 		program = "/usr/bin/sandbox-exec"
 	}
 	cmd := exec.CommandContext(ctx, program, args...)
