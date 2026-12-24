@@ -56,8 +56,8 @@ and npm with npx for Markdown.
 - `make all` builds the executable, checks formatting, runs vet
   and lint, then runs package tests with race detection and executable acceptance
   tests. It writes `unfinished` in the repository root. Keep that binary out of Git.
-- `npx --yes markdownlint-cli@0.47.0 README.md AGENTS.md --disable MD013`
-  checks both guides. CI currently lints only the README.
+- `npx --yes markdownlint-cli@0.47.0 README.md AGENTS.md REVIEW.md --disable MD013`
+  checks all three guides. CI currently lints only the README.
 
 Follow the [testing spec](docs/specs/implementation/testing.md) for success
 and failure cases. Report the revision, checks, results and anything you could
@@ -65,6 +65,8 @@ not verify. Check the [required CI jobs](docs/decisions/014-maintainability.md)
 on the latest revision, including for documentation changes.
 
 ## Review and authority
+
+Use the [review checklist](REVIEW.md) to verify findings and report gaps.
 
 Every PR needs [independent human review](docs/decisions/015-review-authority.md).
 Copilot and CodeRabbit advise reviewers. Passing checks and bot reviews grant
