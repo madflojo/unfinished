@@ -58,7 +58,7 @@ func runWithInput(t testing.TB, binary string, input *os.File, args ...string) (
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, binary, args...)
+	cmd := offlineCommand(ctx, binary, args...)
 	if input != nil {
 		cmd.Stdin = input
 	}

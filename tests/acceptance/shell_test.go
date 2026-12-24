@@ -88,21 +88,12 @@ func shellOutput(t *testing.T, dir, home, binary, program string, args ...string
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 	var trace string
-	if os.Getenv("CI") != "" {
-		switch runtime.GOOS {
-		case "linux":
-			trace = filepath.Join(t.TempDir(), "calls")
-			args = append([]string{"-qq", "-f", "-Y", "-s", "4096", "-e", "trace=%file,%network", "-o", trace, "--", program}, args...)
-			program = "strace"
-		case "darwin":
-			// macOS blocks access but skips the attempt assertion. A child
-			// can ignore a sandbox denial. Linux CI checks the actual calls.
-			args = append([]string{"-p", `(version 1)(allow default)(deny network*)(deny file-read* file-write* (regex #"/registry[.]db$"))`, program}, args...)
-			program = "/usr/bin/sandbox-exec"
-		}
+	if os.Getenv("CI") != "" && runtime.GOOS == "linux" {
+		trace = filepath.Join(t.TempDir(), "calls")
+		args = append([]string{"-qq", "-f", "-Y", "-s", "4096", "-e", "trace=%file,%network", "-o", trace, "--", program}, args...)
+		program = "strace"
 	}
-	cmd := exec.CommandContext(ctx, program, args...)
-	cmd.WaitDelay = 2 * time.Second
+	cmd := offlineCommand(ctx, program, args...)
 	cmd.Dir = dir
 	cmd.Env = append(isolatedEnv(home),
 		"POWERSHELL_TELEMETRY_OPTOUT=1",
