@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Follow REVIEW.md. Compare this PR with its target branch. Focus on the
+        current task in docs/specs/implementation/delivery.md and its linked
+        contract. Leave later tasks out of scope.
+
+        For Go changes, trace direct and indirect production imports against
+        AGENTS.md. Within Unfinished, pkg/tracking may depend only on pkg/source.
+        Keep provider response types in their adapters. Check compatibility
+        with existing callers and examples.
+
+        For CLI changes, keep progress messages and terminal controls out of JSON.
+        A failed build on a tracked PR can still be a successful status check.
+        For refresh changes, verify that partial reads preserve pending work and
+        concurrent acknowledgments. Offline reads must make no network requests.
+        Check that the CLI and TUI show the same gaps for shared operations.
+
+        Check success, failure and recovery tests, relevant fuzz properties
+        and benchmarks. Identify the changed file and line, cite the rule,
+        compare expected and observed behavior, explain the impact and give
+        reproduction steps. Distinguish predictions from verified results.
+        Report skipped checks and why. Recheck fixes on the latest revision.
+
+        Keep recommendations advisory. Every PR requires independent human
+        review under DEC-015. The maintainer decides whether to merge.
