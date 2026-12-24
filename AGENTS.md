@@ -76,6 +76,24 @@ and failure cases. Report the revision, checks, results and anything you could
 not verify. Check the [required CI jobs](docs/decisions/014-maintainability.md)
 on the latest revision, including for documentation changes.
 
+### Verify offline shell completion
+
+Use both [CI jobs](.github/workflows/tests.yml) to check shell completion.
+A local `make tests` can skip missing shells. It does not block network access
+on Linux or Windows.
+
+- On Linux, install Bash, Zsh, Fish, PowerShell and strace. Run `go mod download`
+  first. If your system permits unprivileged user namespaces, run
+  `unshare --user --map-root-user --net -- env CI=true make tests`.
+  Otherwise use the Linux CI job. After downloading dependencies, it runs
+  the tests without external network access and traces the shell and its
+  children for registry and network calls.
+- On macOS, the tests sandbox the CLI and shells even outside CI. The sandbox
+  stops outbound IP connections and reads of the seeded registry. A missing
+  file can return a lookup error before the sandbox sees the request.
+  Use the Linux trace to check the absent registry case on Linux.
+  A passing macOS test alone cannot rule out that lookup on macOS.
+
 ## Review and authority
 
 Use the [review checklist](REVIEW.md) to verify findings and report gaps.

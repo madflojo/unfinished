@@ -12,10 +12,10 @@ import (
 	"time"
 )
 
-// offlineCommand applies the same macOS CI policy to direct commands and
+// offlineCommand applies the same macOS policy to direct commands and
 // real-shell callbacks. Linux CI isolates the entire test step.
 func offlineCommand(ctx context.Context, program string, args ...string) *exec.Cmd {
-	if runtime.GOOS == "darwin" && os.Getenv("CI") != "" {
+	if runtime.GOOS == "darwin" {
 		// Stop denied reads of the seeded registry and outbound IP calls.
 		// Missing paths can return ENOENT before the policy runs. Deny
 		// other network operations without killing local PowerShell IPC.
