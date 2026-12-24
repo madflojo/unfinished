@@ -1,11 +1,13 @@
 package acceptance_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -21,6 +23,7 @@ func TestShellCompletion(t *testing.T) {
 	}{
 		{"bash", "bash", []string{"--noprofile", "--norc", "-c", `
 source ./script || exit 1
+[[ $(complete -p unfinished) == *" -F __start_unfinished unfinished" ]] || exit 1
 # Bash 4+ only permits the compopt builtin during interactive completion.
 compopt() { :; }
 _init_completion() { words=(unfinished version --j); cword=2; cur=--j; prev=version; }
@@ -29,6 +32,7 @@ echo "${COMPREPLY[*]}"`}},
 		{"zsh", "zsh", []string{"-f", "-c", `
 autoload -Uz compinit && compinit -D || exit 1
 source ./script || exit 1
+[[ ${_comps[unfinished]} == _unfinished ]] || exit 1
 words=(unfinished version --j)
 CURRENT=3
 _describe() { echo "$completions" }
@@ -44,32 +48,70 @@ $line = "unfinished version --j"
 	} {
 		t.Run(tc.shell, func(t *testing.T) {
 			path, err := exec.LookPath(tc.program)
-			if errors.Is(err, exec.ErrNotFound) {
+			if errors.Is(err, exec.ErrNotFound) && os.Getenv("CI") == "" {
 				t.Skipf("%s unavailable on PATH", tc.program)
 			}
 			if err != nil {
 				t.Fatal(err)
 			}
-			script, diag, code := run(t, binary, "completion", tc.shell)
-			if code != 0 || diag != "" {
-				t.Fatalf("generate script: exit %d stderr %q", code, diag)
-			}
 			dir := t.TempDir()
-			if err := os.WriteFile(filepath.Join(dir, "script"), []byte(script), 0o600); err != nil {
+			script := shellOutput(t, dir, binary, binary, "completion", tc.shell)
+			if err := os.WriteFile(filepath.Join(dir, "script"), script, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
-			defer cancel()
-			cmd := exec.CommandContext(ctx, path, tc.args...)
-			cmd.Dir = dir
-			cmd.Env = append(isolatedEnv(dir),
-				"POWERSHELL_TELEMETRY_OPTOUT=1",
-				"PATH="+filepath.Dir(binary)+string(os.PathListSeparator)+os.Getenv("PATH"),
-			)
-			out, err := cmd.CombinedOutput()
-			if err != nil || strings.TrimSpace(string(out)) != "--json" {
-				t.Fatalf("complete version --j: %v, output %q", err, out)
+			out := shellOutput(t, dir, binary, path, tc.args...)
+			if strings.TrimSpace(string(out)) != "--json" {
+				t.Fatalf("complete version --j: output %q", out)
 			}
 		})
 	}
+}
+
+// shellOutput runs both generation and completion in the same isolated home.
+// Linux CI runs in an empty network namespace. Trace descendants there so
+// ignored registry reads and failed network calls also fail the test.
+func shellOutput(t *testing.T, dir, binary, program string, args ...string) []byte {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	var trace string
+	if os.Getenv("CI") != "" {
+		switch runtime.GOOS {
+		case "linux":
+			trace = filepath.Join(t.TempDir(), "calls")
+			args = append([]string{"-qq", "-f", "-s", "4096", "-e", "trace=%file,%network", "-o", trace, "--", program}, args...)
+			program = "strace"
+		case "darwin":
+			args = append([]string{"-p", `(version 1)(allow default)(deny network*)(deny file-read* file-write* (regex #"/registry[.]db$"))`, program}, args...)
+			program = "/usr/bin/sandbox-exec"
+		}
+	}
+	cmd := exec.CommandContext(ctx, program, args...)
+	cmd.WaitDelay = 2 * time.Second
+	cmd.Dir = dir
+	cmd.Env = append(isolatedEnv(dir),
+		"POWERSHELL_TELEMETRY_OPTOUT=1",
+		"PATH="+filepath.Dir(binary)+string(os.PathListSeparator)+os.Getenv("PATH"),
+	)
+	var diag bytes.Buffer
+	cmd.Stderr = &diag
+	out, err := cmd.Output()
+	if err != nil || diag.Len() != 0 {
+		t.Fatalf("%s: %v stderr %q", program, err, diag.String())
+	}
+	if trace != "" {
+		data, err := os.ReadFile(trace)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Contains(data, []byte(`execve("`+binary+`"`)) {
+			t.Fatal("missing unfinished invocation in trace")
+		}
+		for line := range strings.Lines(string(data)) {
+			if strings.Contains(line, "registry.db") || strings.Contains(line, "sa_family=AF_INET") {
+				t.Fatalf("unexpected access: %s", line)
+			}
+		}
+	}
+	return out
 }

@@ -30,4 +30,18 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - run: make tests
+      - name: Test offline on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fish zsh strace
+          go mod download
+          # Only namespace setup needs root. Drop privileges before running project code.
+          sudo /usr/bin/unshare --net -- /usr/bin/setpriv \
+            --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs \
+            /usr/bin/env -i HOME="$HOME" PATH="$PATH" CI=true GOTOOLCHAIN=local make tests
+      - name: Test on macOS
+        if: runner.os == 'macOS'
+        run: |
+          command -v fish || brew install fish
+          make tests
