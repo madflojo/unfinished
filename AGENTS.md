@@ -1,7 +1,19 @@
 # Working on Unfinished
 
-Find the task in the [delivery plan](docs/specs/implementation/delivery.md).
-Read its spec and decisions before editing. Keep each PR to one verifiable change.
+Unfinished is a Go command-line tool for people and coding agents.
+Its goal is to show which GitHub pull requests need attention across
+sessions. Callers decide who acts. PR tracking is still planned.
+
+## Start here
+
+- To understand the product, read the [README](README.md) and the
+  [product requirements](docs/prds/001-unfinished.md).
+- To find your task, open the [delivery plan](docs/specs/implementation/delivery.md).
+- To choose a package, use the [ownership table](#where-to-make-a-change)
+  and the [architecture decisions](docs/decisions/).
+- Before opening a PR, [check the change](#check-the-change).
+
+Read the task spec and decisions before editing. Keep each PR to one verifiable change.
 Ask the owner before changing an accepted package boundary.
 
 ## Where to make a change
@@ -25,9 +37,15 @@ Reuse source types across packages. Keep provider response types inside the adap
 Use sentinel errors for failures callers need to distinguish. Wrap with `%w`
 and match with `errors.Is`. Update examples when an exported API changes.
 
-When you introduce `pkg/app`, `pkg/tracking` or `pkg/source/github`, set
-`landed: true` for that package in [guardedPackages](tests/imports/imports_test.go)
-in the same PR.
+### Keep package dependencies small
+
+These limits apply to direct and indirect production imports within Unfinished.
+
+- Keep `pkg/tracking` independent of adapters. It may import only `pkg/source`.
+- Keep concrete providers, `pkg/registry`, `pkg/cli` and `pkg/tui` out of
+  `pkg/app`. Wire concrete implementations in the executable.
+- Keep `pkg/source/github` usable without `pkg/app`, `pkg/registry`,
+  `pkg/cli` or `pkg/tui`.
 
 ## Check the change
 
@@ -35,7 +53,7 @@ Run these checks from the repository root. Use the Go version in [go.mod](go.mod
 a C compiler for race tests, Make, the [pinned golangci-lint version](.golangci-lint-version)
 and npm with npx for Markdown.
 
-- `make all` builds the executable, checks formatting and imports, runs vet
+- `make all` builds the executable, checks formatting, runs vet
   and lint, then runs package tests with race detection and executable acceptance
   tests. It writes `unfinished` in the repository root. Keep that binary out of Git.
 - `npx --yes markdownlint-cli@0.47.0 README.md AGENTS.md --disable MD013`

@@ -9,7 +9,7 @@ owner: "Unfinished project owner"
 
 ## Outcome
 
-Start with [README lint](../../specs/implementation/startup.md#rollout-and-recovery). From the first Go change, [every PR](../../decisions/014-maintainability.md) must pass Linux lint and the full test suite on both Linux and macOS. Option B applies to the [three package boundaries](#automated-checks). Review other imports manually.
+Start with [README lint](../../specs/implementation/startup.md#rollout-and-recovery). From the first Go change, [every PR](../../decisions/014-maintainability.md) must pass Linux lint and the full test suite on both Linux and macOS. The owner selected option A for [package boundaries](#automated-checks) on 2026-12-24.
 
 This proposal describes the GitHub Actions checks. The [testing strategy](testing-strategy.md) defines test organization. The [distribution decision](../../decisions/012-distribution.md) selects GoReleaser OSS for packaging. Publication remains separate.
 
@@ -37,7 +37,7 @@ All three require reviewers to verify offline behavior, interface parity and com
 
 ## Adoption plan
 
-Apply **B** when the first package boundaries exist. Use A during initial module setup. Defer C until recurring defects justify a specific rule and maintainers can measure false positives on real changes.
+Use **A**. Reconsider B if reviewers repeatedly miss dependency violations. Defer C until recurring defects justify a specific rule and maintainers can measure false positives on real changes.
 
 ### Repository setup shared by all options
 
@@ -109,7 +109,7 @@ Before enabling required checks, submit controlled changes that break lint, pack
 
 Use the same repository commands for human and agent contributions. Pin the Go toolchain. Check formatting without rewriting files, build with `go build ./...` and run `go vet ./...`. Report unformatted files as failures even if `gofmt -l` exits successfully.
 
-Check the following [production dependencies](../../specs/implementation/project-layout.md#implementation-map) in each tested build configuration. Inspect direct and indirect imports with `go list -json ./...`. Apply these rules only to packages within Unfinished.
+During review, check the following [production dependencies](../../specs/implementation/project-layout.md#implementation-map) in each tested build configuration. Inspect direct and indirect imports with `go list -json ./...`. Apply these rules only to packages within Unfinished.
 
 | Starting package | Rule | Reason |
 | --- | --- | --- |
@@ -132,6 +132,4 @@ Reusable skills could automate recurring tasks such as tracing an import path. K
 
 On a clean checkout, compare local and CI results. Introduce an unformatted file and remove the linter in separate trials. Each trial must fail without changing the source. Verify that a failed executable test fails `make tests` and `make all`.
 
-Before requiring B, the maintainer should demonstrate a legal import, a direct violation, an indirect violation and a failed graph read. Verify that the last three block acceptance for distinct reasons. Have a contributor follow the documented review without installed skills and flag a behavior change that passes the import check.
-
-If a checker update rejects valid code, restore the last working rule and rerun it. If no working version exists, report the blocked check. Only the owner can authorize a temporary return to A. Record the affected scope, manual evidence and condition for restoring B.
+Ask a reviewer to trace a direct and an indirect dependency using the guide alone. Confirm that the reviewer flags a provider imported through an application helper and permits the same provider in the executable. If the graph is incomplete, report the gap and repeat the review after correcting the build configuration.

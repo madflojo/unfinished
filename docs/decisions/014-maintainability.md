@@ -17,8 +17,8 @@ A change can pass on Linux and break terminal handling on macOS. It can also int
 
 | Approach | Benefit | Cost | Disposition |
 | --- | --- | --- | --- |
-| Manual import review | Requires no custom check. | Reviewers must trace indirect imports. | Use during initial module setup. |
-| Targeted import checks | Identifies the exact path that violates a package rule. | Maintainers must update the rules when boundaries change. | Selected |
+| Manual import review | Requires no custom check. | Reviewers must trace indirect imports. | Selected on 2026-12-24. |
+| Targeted import checks | Identifies the exact path that violates a package rule. | Maintainers must update the rules when boundaries change. | Deferred. |
 | Additional complexity and duplication limits | Flags code that may warrant inspection. | Thresholds can reject clear code without evidence of a defect. | Deferred |
 
 ## Decision
@@ -29,11 +29,13 @@ Starting with the first PR that adds Go code or a Go module, require all three c
 
 | Required check | What runs |
 | --- | --- |
-| `lint-linux` | Run `make lint` on Linux. Check formatting, vet, lint and the [three package boundaries](../proposals/architecture/maintainability.md#automated-checks). |
+| `lint-linux` | Run `make lint` on Linux. Check formatting, run vet and run the pinned linter. |
 | `tests-linux` | Run `make tests` on Linux. |
 | `tests-macos` | Run `make tests` on macOS. |
 
-During the [documentation-only setup](../specs/implementation/startup.md#c01-and-c02--check-each-revision), each test job verifies compilation and reports that no application tests ran. The first application change must replace this guard and run [both test layers](013-testing-strategy.md) in each job. Check direct and indirect production imports from `pkg/tracking`, `pkg/app` and `pkg/source/github` once those packages exist. Review other imports manually.
+During the [documentation-only setup](../specs/implementation/startup.md#c01-and-c02--check-each-revision), each test job verifies compilation and reports that no application tests ran. The first application change must replace this guard and run [both test layers](013-testing-strategy.md) in each job.
+
+Authors follow the [package rules](../../AGENTS.md#keep-package-dependencies-small). Reviewers trace direct and indirect production imports when a dependency changes. A helper can hide a forbidden dependency even when the build passes. Report the import path and the violated rule.
 
 ## Consequences
 
@@ -47,8 +49,8 @@ During the [documentation-only setup](../specs/implementation/startup.md#c01-and
 
 - **Outcome** — Accepted.
 - **Recorded by** — Project owner’s delegate.
-- **Evidence** — The owner selected Markdown lint for initial setup and approved the three targeted import rules and all three required checks. Workflow implementation and enforcement tests remain pending.
-- **Revisit when** — A package boundary changes or a required check repeatedly blocks valid changes.
+- **Evidence** — The owner selected Markdown lint for initial setup and approved the three targeted import rules and all three required checks. On 2026-12-24 the owner moved enforcement to author guidance and review. The proposed checker in [PR #119](https://github.com/madflojo/unfinished/pull/119) required 276 lines of Go tests before any of the three packages existed. The rules and required CI jobs remain unchanged.
+- **Revisit when** — Consider automation if reviews repeatedly miss boundary violations. Reassess required jobs if they repeatedly block valid changes.
 - **Supersedes** — None.
 
 ## Related artifacts
