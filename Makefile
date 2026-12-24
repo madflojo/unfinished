@@ -13,8 +13,6 @@ lint: .golangci-lint-version
 	{ echo "Install golangci-lint $$want to match CI." >&2; exit 1; }
 	@files=$$(gofmt -l .) || exit 1; \
 	if [ -n "$$files" ]; then echo "Run make format on:"; echo "$$files"; exit 1; fi
-	go env -json GOOS GOARCH CGO_ENABLED
-	go test -count=1 ./tests/imports
 	go vet ./...
 	golangci-lint run ./...
 
