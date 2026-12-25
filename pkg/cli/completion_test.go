@@ -30,11 +30,14 @@ func TestSuggestions(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out, diag bytes.Buffer
+
 			code := cli.RunLocal(append([]string{"__completeNoDesc"}, tc.words...), "dev", &out, &diag)
+
 			want := tc.want
 			if want != "" {
 				want += "\n"
 			}
+
 			if out.String() != want+":4\n" || code != 0 || diag.Len() != 0 {
 				t.Errorf("exit %d stdout %q stderr %q", code, out.String(), diag.String())
 			}

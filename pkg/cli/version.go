@@ -60,8 +60,10 @@ func RunLocal(args []string, build string, out, diagnostics io.Writer) int {
 		if !ok {
 			return 2
 		}
+
 		return emit(out, []byte(text+"\n"), 0)
 	}
+
 	jsonMode, issue := outputMode(args)
 	result := response{V: 1, Outcome: "ok", Write: "none"}
 	if issue == nil {
@@ -186,6 +188,7 @@ func execute(args []string, build string) (string, bool) {
 				invalid = true
 				return
 			}
+
 			if cmd.Name() == "help" {
 				// Route "help version -h" to the target's help.
 				invalid = cmd.RunE(cmd, targets) != nil
@@ -219,6 +222,7 @@ func execute(args []string, build string) (string, bool) {
 			return ":4", true
 		}
 	}
+
 	root.SetOut(&buf)
 	// Cobra writes completion protocol diagnostics to stderr.
 	root.SetErr(io.Discard)

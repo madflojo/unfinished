@@ -17,6 +17,7 @@ import (
 // Supply Bash's cursor state and capture Zsh's candidates before display.
 func TestShellCompletion(t *testing.T) {
 	binary := buildBinary(t)
+
 	states := []string{"absent", "seeded"}
 	if runtime.GOOS == "darwin" {
 		states = append(states, "missing-target")
@@ -92,6 +93,7 @@ $line = "unfinished version --j"
 					}
 
 					out := shellOutput(t, dir, home, binary, path, tc.args...)
+
 					command, flag, _ := strings.Cut(string(out), "\n")
 					if strings.TrimSpace(command) != "version" || strings.TrimSpace(flag) != "--json" {
 						t.Fatalf("expected version and --json, got %q", out)
@@ -111,6 +113,7 @@ func missingRegistry(t *testing.T, home string) {
 	if err := os.Symlink("missing", path); err != nil {
 		t.Fatal(err)
 	}
+
 	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("expected missing registry target, got %v", err)
 	}
@@ -127,6 +130,7 @@ func shellOutput(t *testing.T, dir, home, binary, program string, args ...string
 	if program == binary {
 		timeout = 10 * time.Second
 	}
+
 	ctx, cancel := context.WithTimeout(t.Context(), timeout)
 	defer cancel()
 
@@ -146,7 +150,9 @@ func shellOutput(t *testing.T, dir, home, binary, program string, args ...string
 
 	var diag bytes.Buffer
 	cmd.Stderr = &diag
+
 	out, err := cmd.Output()
+
 	if ctx.Err() != nil {
 		t.Fatal(ctx.Err())
 	}
@@ -179,6 +185,7 @@ func shellOutput(t *testing.T, dir, home, binary, program string, args ...string
 // PowerShell probes IPv6 support, so only flag socket creation by our CLI.
 func forbiddenAccess(line string) bool {
 	socket := strings.Contains(line, "<unfinished>") && strings.Contains(line, "socket(AF_INET")
+
 	return socket || strings.Contains(line, "registry.db") || strings.Contains(line, "sa_family=AF_INET")
 }
 

@@ -21,6 +21,7 @@ func completionCommand() *cobra.Command {
 		Args:      cobra.MatchAll(cobra.ExactArgs(1), cobra.OnlyValidArgs),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			root, out := cmd.Root(), cmd.OutOrStdout()
+
 			switch args[0] {
 			case "bash":
 				return root.GenBashCompletionV2(out, false)
@@ -41,8 +42,10 @@ func validPrefix(root *cobra.Command, words []string) bool {
 	if strings.Contains(words[len(words)-1], "=") {
 		return false
 	}
+
 	var positional []string
 	jsonSeen := false
+
 	for _, word := range words[:len(words)-1] {
 		switch {
 		case word == "--json" && !jsonSeen:
@@ -53,6 +56,7 @@ func validPrefix(root *cobra.Command, words []string) bool {
 			positional = append(positional, word)
 		}
 	}
+
 	cmd, args, err := root.Find(positional)
 	return err == nil && (len(args) == 0 || cmd.ValidateArgs(args) == nil)
 }

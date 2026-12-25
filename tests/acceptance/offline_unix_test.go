@@ -24,10 +24,13 @@ func offlineCommand(ctx context.Context, program string, args ...string) *exec.C
 (deny network*)
 (deny network-outbound (remote ip) (with send-signal SIGKILL))
 (deny file-read* file-write* (with send-signal SIGKILL) (regex #"/registry[.]db$"))`
+
 		args = append([]string{"-p", profile, program}, args...)
 		program = "/usr/bin/sandbox-exec"
 	}
+
 	cmd := exec.CommandContext(ctx, program, args...)
+
 	// Cancel the shell, tracer and any callbacks still in their group.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error {
@@ -35,8 +38,10 @@ func offlineCommand(ctx context.Context, program string, args ...string) *exec.C
 		if errors.Is(err, syscall.ESRCH) {
 			return os.ErrProcessDone
 		}
+
 		return err
 	}
 	cmd.WaitDelay = 2 * time.Second
+
 	return cmd
 }
