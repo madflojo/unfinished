@@ -19,7 +19,7 @@ Trace a caller through the changed code to the result a user sees.
   [package boundaries](AGENTS.md#where-to-make-a-change), including indirect
   imports. For example, flag `pkg/app → helper → pkg/source/github` even
   if the helper hides the provider. Wiring the provider in `main` is valid.
-  Use `go list -json ./...` to trace uncertain paths. Report the path and
+  Use `go list -deps -json ./...` to trace uncertain paths. Report the path and
   the rule it breaks. If the listing fails, explain what remains unverified.
 - Keep provider types in adapters. Check that callers can still
   match wrapped sentinel errors with `errors.Is`.
