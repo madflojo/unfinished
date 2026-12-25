@@ -26,8 +26,9 @@ Trace a caller through the changed code to the result a user sees.
 - Explain what the simpler version preserves. A shorter implementation that
   drops cancellation, input validation or recovery fails the same review.
 - Can you scan the [logical steps](AGENTS.md#write-code-that-is-easy-to-review)
-  and tell what each helper promises? Point to the specific step or field
-  that confused you when asking for spacing or documentation changes.
+  and tell what each helper promises? Ask for a comment when a caller
+  could miss a constraint or side effect. Name the risk, such as closing
+  a stream the caller still needs. Skip requests to restate obvious code.
 
 ## What would break it?
 

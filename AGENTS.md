@@ -22,8 +22,9 @@ Ask the owner before changing an accepted package boundary.
   Reuse existing code or the standard library before adding a dependency.
 - Separate setup, execution and result checks with blank lines in longer
   functions and tests. Keep an operation next to its error check.
-- Document the purpose and constraints of Go types and functions, including
-  private helpers. Explain field meanings that callers could misinterpret.
+- Document exported APIs. For private helpers, explain constraints or
+  behavior a caller might miss, such as who must close a stream. Clarify
+  ambiguous fields. Skip comments that repeat the code.
 - Keep each rule in one place. Link tool instructions to the shared guide
   and read tool versions from the existing project files.
 
