@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Use REVIEW.md at the PR head for the project checklist and example.
+        If you cannot read it, report that gap and review the available diff.
+        Keep findings advisory. The maintainer decides whether to merge.
