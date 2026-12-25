@@ -109,7 +109,7 @@ Before enabling required checks, submit controlled changes that break lint, pack
 
 Use the same repository commands for human and agent contributions. Pin the Go toolchain. Check formatting without rewriting files, build with `go build ./...` and run `go vet ./...`. Report unformatted files as failures even if `gofmt -l` exits successfully.
 
-During review, check the following [production dependencies](../../specs/implementation/project-layout.md#implementation-map) in each tested build configuration. Inspect direct and indirect imports with `go list -json ./...`. Apply these rules only to packages within Unfinished.
+During review, check the following [production dependencies](../../specs/implementation/project-layout.md#implementation-map) in each tested build configuration. Inspect direct and indirect imports with `go list -deps -json ./...`. Apply these rules only to packages within Unfinished.
 
 | Starting package | Rule | Reason |
 | --- | --- | --- |
