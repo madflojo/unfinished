@@ -16,6 +16,18 @@ sessions. Callers decide who acts. PR tracking is still planned.
 Read the task spec and decisions before editing. Keep each PR to one verifiable change.
 Ask the owner before changing an accepted package boundary.
 
+## Write code that is easy to review
+
+- Start with the caller and the smallest change that meets the task.
+  Reuse existing code or the standard library before adding a dependency.
+- Separate setup, execution and result checks with blank lines in longer
+  functions and tests. Keep an operation next to its error check.
+- Document exported APIs. For private helpers, explain constraints or
+  behavior a caller might miss, such as who must close a stream. Clarify
+  ambiguous fields. Skip comments that repeat the code.
+- Keep each rule in one place. Link tool instructions to the shared guide
+  and read tool versions from the existing project files.
+
 ## Where to make a change
 
 The executable currently provides help and version through `pkg/cli`.
@@ -56,8 +68,8 @@ and npm with npx for Markdown.
 - `make all` builds the executable, checks formatting, runs vet
   and lint, then runs package tests with race detection and executable acceptance
   tests. It writes `unfinished` in the repository root. Keep that binary out of Git.
-- `npx --yes markdownlint-cli@0.47.0 README.md AGENTS.md --disable MD013`
-  checks both guides. CI currently lints only the README.
+- `npx --yes markdownlint-cli@0.47.0 README.md AGENTS.md REVIEW.md --disable MD013`
+  checks all three guides. CI currently lints only the README.
 
 Follow the [testing spec](docs/specs/implementation/testing.md) for success
 and failure cases. Report the revision, checks, results and anything you could
@@ -65,6 +77,8 @@ not verify. Check the [required CI jobs](docs/decisions/014-maintainability.md)
 on the latest revision, including for documentation changes.
 
 ## Review and authority
+
+Use the [review checklist](REVIEW.md) to verify findings and report gaps.
 
 Every PR needs [independent human review](docs/decisions/015-review-authority.md).
 Copilot and CodeRabbit advise reviewers. Passing checks and bot reviews grant
