@@ -4,11 +4,15 @@
 
 Your agent opens a pull request, moves on to the next task, and misses a failed build. Which session opened it? Has anyone picked up the failure? Is the build still failing?
 
-**Unfinished** is a planned command-line tool that helps people and coding agents answer those questions across GitHub pull requests (PRs). The CLI is not available yet.
+**Unfinished** is a command-line tool for tracking GitHub pull requests (PRs).
+
+PR tracking is still in development. The current CLI can show help (`unfinished --help`) and report its version (`unfinished version`). Use `unfinished version --json` for scripts. These commands work without GitHub credentials or a local registry.
+
+## Planned PR tracking
 
 Each session registers its PRs in a local registry. A session can check its own PRs, or a coordinator can check all registered PRs on the same machine. Checks run on demand and show what changed, what needs attention, and which session registered each PR.
 
-## What happens when a build fails?
+### What happens when a build fails?
 
 In this planned workflow, PR #42 has one failed build and no other issues.
 
@@ -20,6 +24,8 @@ In this planned workflow, PR #42 has one failed build and no other issues.
 | You refresh and GitHub confirms the rerun passed. | The build now shows **passed**. History keeps the original failure and the acknowledgment. |
 
 ## Project status
+
+The examples assume `unfinished` is on your `PATH`. For contributors, [`make build`](Makefile) writes `./unfinished` in the repository root by default. From that directory, use `./unfinished --help` or `./unfinished version --json`. See [go.mod](go.mod) for the minimum Go version.
 
 The [product requirements](docs/prds/001-unfinished.md) and three architecture levels are approved.
 
