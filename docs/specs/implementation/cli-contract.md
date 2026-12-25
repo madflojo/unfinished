@@ -11,7 +11,7 @@ owner: "Unfinished project owner"
 
 A caller can register a GitHub pull request (PR), check for changes and accept follow-up work. `status` contacts GitHub. `pending`, `show` and `history` read local records. Only `ack` and its interactive equivalent accept work.
 
-**Draft for review.** The commands and results below illustrate a proposed version 1 interface. No executable exists yet. Start with the [walkthrough](#check-one-session), [command reference](#service-interfaces), [JSON contract](#structured-output) or [review questions](#open-questions).
+**Draft for review.** The commands and results below illustrate a proposed version 1 interface. The [first build with help and version](https://github.com/madflojo/unfinished/tree/2a052e6fb88543ce20711465d994c439d52ff75d) does not include the tracking commands below. Start with the [walkthrough](#check-one-session), [command reference](#service-interfaces), [JSON contract](#structured-output) or [review questions](#open-questions).
 
 - [PRD-001](../../prds/001-unfinished.md#functional-requirements) defines the facts, actions and recovery guarantees. FR-008 through FR-022 govern signal classification.
 - [DEC-001](../../decisions/001-objective-updates.md) and [DEC-002](../../decisions/002-global-acknowledgment.md) govern shared edits and acknowledgment.
@@ -106,6 +106,8 @@ The last command still shows the failed build and labels c8 accepted. A complete
 ## Service interfaces
 
 ### Choose the interface
+
+To open the browser with a specific registry and reduced motion, set `UNFINISHED_REGISTRY` and `UNFINISHED_REDUCED_MOTION=true` in the environment. Then run `unfinished` without arguments. Passing flags selects the CLI.
 
 | Invocation | Behavior |
 | --- | --- |
@@ -242,10 +244,10 @@ Use the [launch rules](#choose-the-interface) before initializing the browser. F
 
 Use the process exit code to classify the result. Read the fields for the command you ran. Do not require `outcome` or `write` on the wire. The application keeps both internally. A successful `ack` reports accepted IDs. A preview reports the proposed changes and never saves them. A successful `status` describes the observed work, even when a build failed. Online status saves completed observations and partial attempts. Offline reads, previews and discarded items save nothing. For failed or cancelled operations, include any confirmed effects that a caller cannot infer from the result. An unconfirmed save always takes precedence over a cancellation.
 
-The examples use the proposed version discovery rule. Before relying on a binary, run `unfinished version --json` offline. Check the integer `v` against supported JSON formats. Repeat the check if the binary changes. Preserve the format version with results stored outside the calling process. Whether each result must also identify its version remains [open](#open-questions).
+Preserve the existing v1 version response, including `text`, `outcome` and `write`. Keep the [existing success and invalid-argument fixtures](https://github.com/madflojo/unfinished/blob/2a052e6fb88543ce20711465d994c439d52ff75d/tests/acceptance/version_test.go) for this command. New commands return only their own results and applicable errors. Before relying on a binary, run `unfinished version --json` offline. Check the integer `v` against supported JSON formats. Repeat the check if the binary changes. Preserve the format version with results stored outside the calling process. Whether each result must also identify its version remains [open](#open-questions).
 
 ```json
-{"version":"dev","v":1}
+{"v":1,"outcome":"ok","write":"none","text":"unfinished dev (text, JSON v1)"}
 ```
 
 #### Default status summary
@@ -456,7 +458,7 @@ Before freezing version 1, the maintainer must capture golden transcripts for ea
 - [x] **Q-003 — Which exit codes should callers use?**
   - **Resolution** — The project owner approved the [six exit codes](#failure-cases) for text and JSON output.
 - [x] **Q-004 — Should every JSON response include `v`, `outcome` and `write`?**
-  - **Resolution** — Use [command-specific results](#read-a-command-result). Keep the exit code and omit routine outcome and write fields.
+  - **Resolution** — Use [command-specific results](#read-a-command-result). Use the exit code for new commands. Preserve the existing v1 response for version discovery.
 - [ ] **Q-005 — Should each result include `v`, or should callers check it through `version --json`?**
   - **Blocks** — Freezing version 1. Exact secondary command payloads, signal codes, cursor representation and platform settings paths remain open.
   - **Owner and method** — Maintainer supplies schemas and fixtures. Project owner reviews the [mixed check](#default-status-summary) and [recovery examples](#how-a-script-can-recover) with representative callers.
@@ -464,4 +466,4 @@ Before freezing version 1, the maintainer must capture golden transcripts for ea
 - [ ] **Q-006 — Should `ack` distinguish an unconfirmed save from a confirmed failure?**
   - **Blocks** — Final acknowledgment error handling.
   - **Owner and method** — The owner reviews [interrupted acknowledgment](#how-a-script-can-recover) and the exact-ID replay cases.
-  - **Resolution** — The draft uses the shared code. The caller can repeat the same IDs under the batch rules but cannot assume the first attempt failed.
+  - **Resolution** — Pending. The draft uses `save_unconfirmed` when a write may have committed and `write_failed` for a confirmed failure. The caller can repeat the same IDs under the batch rules but cannot assume the first attempt failed.

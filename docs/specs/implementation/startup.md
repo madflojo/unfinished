@@ -55,7 +55,7 @@ Use the [Go layout](../../decisions/010-project-layout.md), [CLI libraries](../.
 
 - `make build` produces a named `unfinished` executable with Go alone. Run it from a temporary directory without credentials or configuration.
 - `version` prints the build and supported formats. With `--json`, return one [structured result](cli-contract.md#structured-output) with `text` and `write: "none"`. Both forms exit 0.
-- `make lint` runs formatting checks, vet and the pinned linter. Inspect the three [import rules](../../proposals/architecture/maintainability.md#automated-checks) manually during initial setup. Add the automated check before introducing restricted dependencies.
+- `make lint` runs formatting checks, vet and the pinned linter. Authors and reviewers check the three [import rules](../../proposals/architecture/maintainability.md#automated-checks) manually. Passing lint does not verify package boundaries.
 - `make tests` builds the executable and runs both [test layers](testing.md). A missing binary, failed build or failure in either layer fails the target.
 
 ## Failure cases

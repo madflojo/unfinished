@@ -41,7 +41,7 @@ Use explicit output fields for each operation. Preserve application order, total
 
 For example, a verified status row with no checks has `"ci":{}`. Missing CI evidence requires `"ci":null` and a gap. The text equivalent distinguishes “No checks” from “Checks unknown” and identifies the recovery step. A verified failure retains its count after acknowledgment.
 
-- **JSON.** Encode the complete object with one trailing newline before writing to `out`. Emit the command result or an error with a stable code and a plain message. Keep outcome and write state internal. Map an unknown commit to `save_unconfirmed`. Send nothing to `diagnostics`. Never append a second object after a failed write.
+- **JSON.** Encode the complete object with one trailing newline before writing to `out`. Emit the command result or an error with a stable code and a plain message. Preserve the [v1 version response](cli-contract.md#read-a-command-result). Keep outcome and write state internal for new commands. Map an unknown commit to `save_unconfirmed`. Send nothing to `diagnostics`. Never append a second object after a failed write.
 - **Text.** Write linear results to `out`. Send warnings, progress and errors to `diagnostics`. Preserve full IDs and distinguish saved facts from fresh observations. Escape control characters. Use validated links and typed recovery actions. Never interpolate raw parser errors, credentials, remote bodies or untrusted arguments into diagnostics.
 
 ### Show progress
