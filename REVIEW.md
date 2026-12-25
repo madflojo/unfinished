@@ -19,8 +19,11 @@ Trace a caller through the changed code to the result a user sees.
   [package boundaries](AGENTS.md#where-to-make-a-change), including indirect
   imports. For example, flag `pkg/app → helper → pkg/source/github` even
   if the helper hides the provider. Wiring the provider in `main` is valid.
-  Use `go list -deps -json ./...` to trace uncertain paths. Report the path and
-  the rule it breaks. If the listing fails, explain what remains unverified.
+  Trace uncertain paths with `go list -deps -json ./...` for each relevant
+  build configuration. A Linux listing skips `*_darwin.go` files, so run
+  `GOOS=darwin go list -deps -json ./...` to check macOS imports.
+  Report which configurations you checked and what remains unverified.
+  For each violation, name the import path and the rule it breaks.
 - Keep provider types in adapters. Check that callers can still
   match wrapped sentinel errors with `errors.Is`.
 - Explain what the simpler version preserves. A shorter implementation that
