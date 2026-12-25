@@ -1,0 +1,71 @@
+# Working on Unfinished
+
+Unfinished is a Go command-line tool for people and coding agents.
+Its goal is to show which GitHub pull requests need attention across
+sessions. Callers decide who acts. PR tracking is still planned.
+
+## Start here
+
+- To understand the product, read the [README](README.md) and the
+  [product requirements](docs/prds/001-unfinished.md).
+- To find your task, open the [delivery plan](docs/specs/implementation/delivery.md).
+- To choose a package, use the [ownership table](#where-to-make-a-change)
+  and the [architecture decisions](docs/decisions/).
+- Before opening a PR, [check the change](#check-the-change).
+
+Read the task spec and decisions before editing. Keep each PR to one verifiable change.
+Ask the owner before changing an accepted package boundary.
+
+## Where to make a change
+
+The executable currently provides help and version through `pkg/cli`.
+The [package layout](docs/specs/implementation/project-layout.md) also covers planned packages.
+Add a package only when the task needs it.
+
+| Owner | Responsibility |
+| --- | --- |
+| [main.go](main.go) | Connect process input, output and exit status to the CLI. |
+| [pkg/cli](docs/specs/implementation/cli.md) | Parse arguments and render text, JSON and exit codes. Follow the [CLI contract](docs/specs/implementation/cli-contract.md). |
+| [pkg/tui](docs/specs/implementation/tui.md) | Handle keys and screen updates. Call the same application operations as the CLI. |
+| [pkg/app](docs/specs/implementation/app.md) | Select work, call readers and coordinate registry transactions. |
+| [pkg/source](docs/specs/implementation/source.md) | Define the reader and shared work item, evidence and gap types. |
+| [pkg/source/github](docs/specs/implementation/github.md) | Fetch GitHub data and translate it into shared types. |
+| [pkg/tracking](docs/specs/implementation/tracking.md) | Compare observations and decide which changes need acknowledgment and which objectives are complete. |
+| [pkg/registry](docs/specs/implementation/registry.md) | Store state in SQLite and verify commits. |
+
+Reuse source types across packages. Keep provider response types inside the adapter.
+Use sentinel errors for failures callers need to distinguish. Wrap with `%w`
+and match with `errors.Is`. Update examples when an exported API changes.
+
+### Keep package dependencies small
+
+These limits apply to direct and indirect production imports within Unfinished.
+
+- Keep `pkg/tracking` independent of adapters. It may import only `pkg/source`.
+- Keep concrete providers, `pkg/registry`, `pkg/cli` and `pkg/tui` out of
+  `pkg/app`. Wire concrete implementations in the executable.
+- Keep `pkg/source/github` usable without `pkg/app`, `pkg/registry`,
+  `pkg/cli` or `pkg/tui`.
+
+## Check the change
+
+Run these checks from the repository root. Use the Go version in [go.mod](go.mod),
+a C compiler for race tests, Make, the [pinned golangci-lint version](.golangci-lint-version)
+and npm with npx for Markdown.
+
+- `make all` builds the executable, checks formatting, runs vet
+  and lint, then runs package tests with race detection and executable acceptance
+  tests. It writes `unfinished` in the repository root. Keep that binary out of Git.
+- `npx --yes markdownlint-cli@0.47.0 README.md AGENTS.md --disable MD013`
+  checks both guides. CI currently lints only the README.
+
+Follow the [testing spec](docs/specs/implementation/testing.md) for success
+and failure cases. Report the revision, checks, results and anything you could
+not verify. Check the [required CI jobs](docs/decisions/014-maintainability.md)
+on the latest revision, including for documentation changes.
+
+## Review and authority
+
+Every PR needs [independent human review](docs/decisions/015-review-authority.md).
+Copilot and CodeRabbit advise reviewers. Passing checks and bot reviews grant
+no permission to publish, merge or act on a tracked pull request.

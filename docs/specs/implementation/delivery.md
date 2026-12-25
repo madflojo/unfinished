@@ -70,7 +70,7 @@ H tasks that change GitHub or an external service need separate authorization. R
 
 | Task | After | Owner and change | Proof | Spec and ADRs |
 | --- | --- | --- | --- | --- |
-| B03 | B01 | Tooling · Check the three import rules in `make lint`. | Print the offending path for direct and transitive violations. Reject incomplete input. | [Delivery](delivery.md#review-tools) [Layout](project-layout.md) · [DEC-010](../../decisions/010-project-layout.md) [DEC-014](../../decisions/014-maintainability.md) |
+| B03 | B06 | Docs · Verify the package guidance in B05 and B06. | Trace a direct and indirect violation and distinguish valid wiring in the executable. | [Delivery](delivery.md#review-tools) [Layout](project-layout.md) · [DEC-010](../../decisions/010-project-layout.md) [DEC-014](../../decisions/014-maintainability.md) |
 | B04 | B01 | CI · Add daily Dependabot checks for Go modules and Actions. | Validate both entries. An update requires the same reviews as a code PR. | [Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
 | B05 | B01 | Docs · Write `AGENTS.md` with package ownership and local commands. | Run each command from a clean checkout. | [Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
 | B06 | B05 | Docs · Add `REVIEW.md` and link it from the agent guide. | An independent reader can reproduce a finding and identify who approves. | [Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
@@ -240,7 +240,7 @@ For G08–G22, extend the GitHub adapter, tracker and fixture for just the named
 
 ### Review tools
 
-Follow the [maintainability design](../../proposals/architecture/maintainability.md#automated-checks). Limit B03 to the three approved boundaries. Keep B04 in `.github/dependabot.yml`, B07 in `.github/copilot-instructions.md` and B08 in `.coderabbit.yaml`. Validate local configuration separately from service activation. Neither bot can authorize a merge.
+Follow the [maintainability design](../../proposals/architecture/maintainability.md#automated-checks). B05 documents the three boundaries and B06 explains how to review them. Complete B03 only after both guides merge and the examples pass review. Keep B04 in `.github/dependabot.yml`, B07 in `.github/copilot-instructions.md` and B08 in `.coderabbit.yaml`. Validate local configuration separately from service activation. Neither bot can authorize a merge.
 
 ### Staged packages
 
