@@ -31,6 +31,9 @@ source ./script || exit 1
 [[ $(complete -p unfinished) == *" -F __start_unfinished unfinished" ]] || exit 1
 # Bash 4+ only permits the compopt builtin during interactive completion.
 compopt() { :; }
+_init_completion() { words=(unfinished ver); cword=1; cur=ver; prev=unfinished; }
+__start_unfinished
+echo "${COMPREPLY[*]}"
 _init_completion() { words=(unfinished version --j); cword=2; cur=--j; prev=version; }
 __start_unfinished
 echo "${COMPREPLY[*]}"`}},
@@ -39,16 +42,22 @@ echo "${COMPREPLY[*]}"`}},
 autoload -Uz compinit && compinit -i -D || exit 1
 source ./script || exit 1
 [[ ${_comps[unfinished]} == _unfinished ]] || exit 1
+_describe() { echo "$completions" }
+words=(unfinished ver)
+CURRENT=2
+_unfinished
 words=(unfinished version --j)
 CURRENT=3
-_describe() { echo "$completions" }
 _unfinished`}},
 		{"fish", "fish", []string{"--no-config", "-c", `
 source ./script; or exit 1
+complete -C "unfinished ver"
 complete -C "unfinished version --j"`}},
 		{"powershell", "pwsh", []string{"-NoProfile", "-NonInteractive", "-Command", `
 $ErrorActionPreference = "Stop"
 Get-Content ./script -Raw | Invoke-Expression
+$line = "unfinished ver"
+(TabExpansion2 $line $line.Length).CompletionMatches.CompletionText
 $line = "unfinished version --j"
 (TabExpansion2 $line $line.Length).CompletionMatches.CompletionText`}},
 	} {
@@ -83,8 +92,9 @@ $line = "unfinished version --j"
 					}
 
 					out := shellOutput(t, dir, home, binary, path, tc.args...)
-					if strings.TrimSpace(string(out)) != "--json" {
-						t.Fatalf("complete version --j: output %q", out)
+					command, flag, _ := strings.Cut(string(out), "\n")
+					if strings.TrimSpace(command) != "version" || strings.TrimSpace(flag) != "--json" {
+						t.Fatalf("expected version and --json, got %q", out)
 					}
 				})
 			}
@@ -112,7 +122,12 @@ func missingRegistry(t *testing.T, home string) {
 func shellOutput(t *testing.T, dir, home, binary, program string, args ...string) []byte {
 	t.Helper()
 
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	// Script generation has the same deadline as other direct CLI calls.
+	timeout := 30 * time.Second
+	if program == binary {
+		timeout = 10 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), timeout)
 	defer cancel()
 
 	var trace string
@@ -132,6 +147,9 @@ func shellOutput(t *testing.T, dir, home, binary, program string, args ...string
 	var diag bytes.Buffer
 	cmd.Stderr = &diag
 	out, err := cmd.Output()
+	if ctx.Err() != nil {
+		t.Fatal(ctx.Err())
+	}
 	if err != nil || diag.Len() != 0 {
 		t.Fatalf("%s: %v stderr %q", program, err, diag.String())
 	}

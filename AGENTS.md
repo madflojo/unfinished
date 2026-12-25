@@ -30,7 +30,7 @@ Ask the owner before changing an accepted package boundary.
 
 ## Where to make a change
 
-The executable currently provides help and version through `pkg/cli`.
+The executable currently provides help, version and shell completion through `pkg/cli`.
 The [package layout](docs/specs/implementation/project-layout.md) also covers planned packages.
 Add a package only when the task needs it.
 

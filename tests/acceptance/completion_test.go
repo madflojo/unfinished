@@ -2,6 +2,7 @@ package acceptance_test
 
 import (
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 )
@@ -16,10 +17,14 @@ func TestCompletion(t *testing.T) {
 			if code != 0 || diag != "" || !strings.Contains(script, tc.marker) || !strings.Contains(script, "__completeNoDesc") {
 				t.Fatalf("missing completion script or callback, exit %d stderr %q", code, diag)
 			}
-			out, diag, code := run(t, binary, "--json", "completion", tc.shell)
+			dir := t.TempDir()
+			out := shellOutput(t, dir, dir, binary, binary, "--json", "completion", tc.shell)
 			var result struct{ Text string }
-			if code != 0 || diag != "" || json.Unmarshal([]byte(out), &result) != nil || result.Text+"\n" != script {
-				t.Errorf("JSON script differs, exit %d stderr %q", code, diag)
+			if json.Unmarshal(out, &result) != nil || result.Text+"\n" != script {
+				t.Error("JSON script differs from plain output")
+			}
+			if files, err := os.ReadDir(dir); err != nil || len(files) != 0 {
+				t.Fatalf("unexpected completion files %v, error %v", files, err)
 			}
 		})
 	}
