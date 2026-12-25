@@ -20,8 +20,9 @@ Trace a caller through the changed code to the result a user sees.
   imports. For example, flag `pkg/app → helper → pkg/source/github` even
   if the helper hides the provider. Wiring the provider in `main` is valid.
   Trace uncertain paths with `go list -deps -json ./...` for each relevant
-  build configuration. A Linux listing skips `*_darwin.go` files, so run
-  `GOOS=darwin go list -deps -json ./...` to check macOS imports.
+  build configuration. Match the target OS, architecture, build tags and
+  cgo setting. For example, setting only `GOOS=darwin` on Linux can omit
+  cgo files. For macOS builds that use cgo, check on macOS with `CGO_ENABLED=1`.
   Report which configurations you checked and what remains unverified.
   For each violation, name the import path and the rule it breaks.
 - Keep provider types in adapters. Check that callers can still
