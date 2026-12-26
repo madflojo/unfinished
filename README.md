@@ -6,7 +6,7 @@ Your agent opens a pull request, moves on to the next task, and misses a failed 
 
 **Unfinished** is a command-line tool for tracking GitHub pull requests (PRs).
 
-PR tracking is still in development. The current CLI can show help (`unfinished --help`) and report its version (`unfinished version`). Use `unfinished version --json` for scripts. These commands work without GitHub credentials or a local registry.
+PR tracking is still in development. The current CLI can show help (`unfinished --help`) and report its version (`unfinished version`). Use `unfinished version --json` for scripts. Run `unfinished help completion` for Bash, Zsh, Fish and PowerShell setup. These commands work without GitHub credentials or a local registry.
 
 ## Planned PR tracking
 

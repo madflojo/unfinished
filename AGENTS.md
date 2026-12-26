@@ -30,7 +30,7 @@ Ask the owner before changing an accepted package boundary.
 
 ## Where to make a change
 
-The executable currently provides help and version through `pkg/cli`.
+The executable currently provides help, version and shell completion through `pkg/cli`.
 The [package layout](docs/specs/implementation/project-layout.md) also covers planned packages.
 Add a package only when the task needs it.
 
@@ -75,6 +75,25 @@ Follow the [testing spec](docs/specs/implementation/testing.md) for success
 and failure cases. Report the revision, checks, results and anything you could
 not verify. Check the [required CI jobs](docs/decisions/014-maintainability.md)
 on the latest revision, including for documentation changes.
+
+### Verify offline shell completion
+
+Use both [CI jobs](.github/workflows/tests.yml) to check shell completion.
+A local `make tests` can skip missing shells. It does not block network access
+on Linux or Windows.
+
+- On Linux, install Bash, Zsh, Fish, PowerShell and strace. Run `go mod download`
+  first. If your system permits unprivileged user namespaces, run
+  `unshare --user --map-root-user --net -- env CI=true make tests`.
+  Otherwise use the Linux CI job. After downloading dependencies, it runs
+  the tests without external network access and traces the shell and its
+  children for registry and network calls.
+- On macOS, the tests sandbox the CLI and shells even outside CI. The sandbox
+  stops outbound IP connections and reads of the seeded registry. A missing
+  file can return a lookup error before the sandbox sees the request.
+  Each shell also runs with a registry link to a missing target. The
+  sandbox can intercept the link lookup even when the CLI ignores the
+  missing target. Only Linux traces attempts against a completely absent path.
 
 ## Review and authority
 

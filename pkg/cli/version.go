@@ -49,10 +49,21 @@ func invalidArguments(field, suggestion string) *problem {
 	}
 }
 
-// RunLocal handles version and help without opening a registry. Pass arguments
+// RunLocal handles version, completion and help without opening a registry. Pass arguments
 // without the program name. It returns 0 on success, 1 on output failure,
 // or 2 for invalid arguments. The caller owns both streams.
 func RunLocal(args []string, build string, out, diagnostics io.Writer) int {
+	// The shell passes the unfinished command line as data. Even --json
+	// belongs to that line and must not change the completion protocol.
+	if len(args) > 1 && args[0] == cobra.ShellCompNoDescRequestCmd {
+		text, ok := execute(args, build)
+		if !ok {
+			return 2
+		}
+
+		return emit(out, []byte(text+"\n"), 0)
+	}
+
 	jsonMode, issue := outputMode(args)
 	result := response{V: 1, Outcome: "ok", Write: "none"}
 	if issue == nil {
@@ -156,6 +167,8 @@ func execute(args []string, build string) (string, bool) {
 		SilenceUsage:  true,
 	}
 	root.CompletionOptions.DisableDefaultCmd = true
+	root.CompletionOptions.SetDefaultShellCompDirective(cobra.ShellCompDirectiveNoFileComp)
+	root.AddCommand(completionCommand())
 	root.PersistentFlags().Bool("json", false, "write a single JSON result")
 
 	root.AddCommand(&cobra.Command{
@@ -171,19 +184,26 @@ func execute(args []string, build string) (string, bool) {
 	defaultHelp := root.HelpFunc()
 	root.SetHelpFunc(func(cmd *cobra.Command, args []string) {
 		if targets := cmd.Flags().Args(); len(targets) != 0 {
-			// Route "help version -h" through the same validation as "help version".
-			invalid = cmd.Name() != "help" || cmd.ValidateArgs(targets) != nil || cmd.RunE(cmd, targets) != nil
-			return
+			if cmd == root || cmd.ValidateArgs(targets) != nil {
+				invalid = true
+				return
+			}
+
+			if cmd.Name() == "help" {
+				// Route "help version -h" to the target's help.
+				invalid = cmd.RunE(cmd, targets) != nil
+				return
+			}
 		}
 
 		defaultHelp(cmd, args)
 	})
 
 	root.SetHelpCommand(&cobra.Command{
-		Use:       "help [version]",
+		Use:       "help [command]",
 		Short:     "Show command help",
 		Args:      cobra.MatchAll(cobra.MaximumNArgs(1), cobra.OnlyValidArgs),
-		ValidArgs: []string{"version"},
+		ValidArgs: []string{"version", "completion"},
 		RunE: func(_ *cobra.Command, args []string) error {
 			target, _, err := root.Find(args)
 			if err != nil {
@@ -195,8 +215,16 @@ func execute(args []string, build string) (string, bool) {
 		},
 	})
 
+	if len(args) > 1 && args[0] == cobra.ShellCompNoDescRequestCmd {
+		root.InitDefaultHelpCmd()
+		if result := localCompletion(root, args[1:]); result != "" {
+			return result, true
+		}
+	}
+
 	root.SetOut(&buf)
-	root.SetErr(&buf)
+	// Cobra writes completion protocol diagnostics to stderr.
+	root.SetErr(io.Discard)
 	root.SetArgs(append([]string{}, args...))
 
 	if err := root.Execute(); err != nil || invalid {
