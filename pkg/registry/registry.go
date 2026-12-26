@@ -31,6 +31,7 @@ type Store struct {
 // Open opens or creates a registry file in an existing private directory.
 // The caller must control the directory and its ancestors throughout use.
 // Use a local filesystem with exclusive rename and no inherited access grants.
+// Keep the database and its own rollback journal together in this directory.
 // Only Linux and macOS currently support these checks. The caller must close the store.
 func Open(ctx context.Context, path string) (*Store, error) {
 	if err := ctx.Err(); err != nil {
@@ -102,6 +103,11 @@ func connect(path string) (*sql.DB, error) {
 	return sql.Open("sqlite", u.String())
 }
 
+const sessionSchema = `CREATE TABLE sessions (
+ id TEXT PRIMARY KEY, platform TEXT NOT NULL, native TEXT,
+ UNIQUE(platform, native)
+) STRICT`
+
 const schema = "CREATE TABLE registry (id TEXT PRIMARY KEY) STRICT"
 
 // Publish a complete database without replacing a concurrent creator's file.
@@ -119,7 +125,7 @@ func initialize(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
-	_, err = db.ExecContext(ctx, schema+"; PRAGMA application_id=0x554E4649; PRAGMA user_version=1; INSERT INTO registry VALUES (?)", rand.Text())
+	_, err = db.ExecContext(ctx, schema+"; "+sessionSchema+"; PRAGMA application_id=0x554E4649; PRAGMA user_version=2; INSERT INTO registry VALUES (?)", rand.Text())
 	if err := errors.Join(err, db.Close()); err != nil {
 		return err
 	}
@@ -160,9 +166,10 @@ func verifyFormat(ctx context.Context, db *sql.DB) error {
 	err := db.QueryRowContext(ctx, `SELECT
  EXISTS (SELECT 1 FROM sqlite_dbpage WHERE pgno=1 AND substr(data,19,2)=x'0101') AND
  (SELECT application_id FROM pragma_application_id) = 0x554E4649 AND
- (SELECT user_version FROM pragma_user_version) = 1 AND
- (SELECT count(*) FROM sqlite_schema WHERE sql IS NOT NULL) = 1 AND
- EXISTS (SELECT 1 FROM sqlite_schema WHERE type='table' AND name='registry' AND sql=?)`, schema).Scan(&valid)
+ (SELECT user_version FROM pragma_user_version) = 2 AND
+ (SELECT count(*) FROM sqlite_schema WHERE sql IS NOT NULL) = 2 AND
+ EXISTS (SELECT 1 FROM sqlite_schema WHERE type='table' AND name='registry' AND sql=?) AND
+ EXISTS (SELECT 1 FROM sqlite_schema WHERE type='table' AND name='sessions' AND sql=?)`, schema, sessionSchema).Scan(&valid)
 	if err != nil {
 		return readError(err)
 	}
