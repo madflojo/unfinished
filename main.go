@@ -14,5 +14,11 @@ var version = "dev"
 func main() {
 	// Let the CLI report a closed output pipe as an output error.
 	signal.Ignore(syscall.SIGPIPE)
-	os.Exit(cli.RunLocal(os.Args[1:], version, os.Stdout, os.Stderr))
+	cmd := cli.New(cli.Config{
+		Version: version,
+		Stdout:  os.Stdout,
+		Stderr:  os.Stderr,
+	})
+
+	os.Exit(cmd.Run(os.Args[1:]))
 }
