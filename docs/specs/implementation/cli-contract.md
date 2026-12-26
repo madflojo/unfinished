@@ -303,7 +303,7 @@ In JSON, return `empty` with the applicable empty-selection code. Use strings fo
 
 | Proposed Go symbol | Signature | Behavior | Change |
 | --- | --- | --- | --- |
-| `cli.Run` | `Run(ctx context.Context, args []string, out, diagnostics io.Writer, app Runner) int` | Parse arguments without the executable name. Write one response and return its exit status. | Add the command adapter. |
+| `cli.New` and `(*CLI).Run` | `New(config Config) *CLI` and `Run(args []string) int` | Supply the version and writers once. Pass arguments without the executable name. | Run local commands. Application commands are planned. |
 | `Runner.Execute` | `Execute(ctx context.Context, request Request) Result` | Accept validated input. Return typed data, outcome, gaps and write state. Propagate cancellation. | Add the application boundary shared with the browser. |
 
 Keep Cobra and Bubble Tea types out of application requests. Only the process entry point exits. The registry supplies commit evidence before rendering begins.

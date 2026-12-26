@@ -9,8 +9,10 @@ import (
 
 // BenchmarkVersion measures in-process JSON formatting and command dispatch.
 func BenchmarkVersion(b *testing.B) {
+	cmd := cli.New(cli.Config{Version: "dev", Stdout: io.Discard, Stderr: io.Discard})
+
 	for b.Loop() {
-		if cli.RunLocal([]string{"version", "--json"}, "dev", io.Discard, io.Discard) != 0 {
+		if cmd.Run([]string{"version", "--json"}) != 0 {
 			b.Fatal("version failed")
 		}
 	}
