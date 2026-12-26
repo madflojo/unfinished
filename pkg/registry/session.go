@@ -1,0 +1,41 @@
+package registry
+
+import (
+	"context"
+	"database/sql"
+	"encoding/base32"
+	"errors"
+
+	"github.com/google/uuid"
+)
+
+var errMissingPlatform = errors.New("native session ID requires a platform")
+
+// sessionID runs inside the registration transaction after the PR lookup.
+// Only complete pairs identify a session. SQLite permits repeated NULLs in
+// the unique key, so platform-only and anonymous sessions stay distinct.
+func sessionID(ctx context.Context, tx *sql.Tx, platform, native string) (string, error) {
+	if native != "" && platform == "" {
+		return "", errMissingPlatform
+	}
+	if native != "" {
+		var existing string
+		err := tx.QueryRowContext(ctx, "SELECT id FROM sessions WHERE platform=? AND native=?", platform, native).Scan(&existing)
+		if err == nil {
+			return existing, nil
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return "", err
+		}
+	}
+
+	u, err := uuid.NewRandom()
+	if err != nil {
+		return "", err
+	}
+	id := base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(u[:])
+	if _, err := tx.ExecContext(ctx, "INSERT INTO sessions (id, platform, native) VALUES (?, ?, nullif(?, ''))", id, platform, native); err != nil {
+		return "", err
+	}
+	return id, nil
+}
