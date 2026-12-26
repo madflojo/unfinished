@@ -88,6 +88,8 @@ type Build struct {
 }
 
 // Gate records an authorization decision or wait for a specific execution.
+// If the reader cannot verify the exact run or job, omit that gate and
+// report a "gates" gap. Never substitute a zero BuildKey.
 type Gate struct {
 	ID, Kind, State, URL string
 	Target               BuildKey
@@ -95,6 +97,14 @@ type Gate struct {
 
 // Merge describes the revisions under evaluation. Fields have independent
 // coverage. For example, a queue gap can coexist with a verified conflict.
+//
+// Readiness is "ready", "waiting" or "blocked". If required evidence is
+// missing, leave Readiness empty, report a gap and preserve known blockers.
+//
+// QueueState is "queued" for confirmed membership. For a confirmed absence,
+// use "eligible" or "ineligible" when entry eligibility is known. Otherwise
+// use "not_queued". Leave it empty when membership is unknown. An absence
+// alone never proves removal. QueueRequired records the rule separately.
 type Merge struct {
 	Head, Base, Target                        string
 	Behind                                    *int
