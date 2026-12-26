@@ -217,9 +217,8 @@ func execute(args []string, build string) (string, bool) {
 
 	if len(args) > 1 && args[0] == cobra.ShellCompNoDescRequestCmd {
 		root.InitDefaultHelpCmd()
-		if !validPrefix(root, args[1:]) {
-			// Suppress filename fallback on malformed input.
-			return ":4", true
+		if result := localCompletion(root, args[1:]); result != "" {
+			return result, true
 		}
 	}
 

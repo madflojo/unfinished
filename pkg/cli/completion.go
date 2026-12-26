@@ -36,27 +36,40 @@ func completionCommand() *cobra.Command {
 	}
 }
 
-// validPrefix checks complete words before Cobra can echo malformed arguments
-// to process stderr. Only --json can precede another word in a local request.
-func validPrefix(root *cobra.Command, words []string) bool {
-	if strings.Contains(words[len(words)-1], "=") {
-		return false
+// localCompletion handles malformed prefixes before Cobra can echo them to
+// stderr. An empty result delegates suggestions to Cobra. Directive 4 disables
+// file suggestions.
+func localCompletion(root *cobra.Command, words []string) string {
+	current := words[len(words)-1]
+	if strings.Contains(current, "=") {
+		return ":4"
 	}
 
 	var positional []string
-	jsonSeen := false
+	jsonSeen, helpSeen := false, false
 
 	for _, word := range words[:len(words)-1] {
 		switch {
 		case word == "--json" && !jsonSeen:
 			jsonSeen = true
+		case (word == "--help" || word == "-h") && !helpSeen:
+			helpSeen = true
 		case strings.HasPrefix(word, "-"), word == "":
-			return false
+			return ":4"
 		default:
 			positional = append(positional, word)
 		}
 	}
 
 	cmd, args, err := root.Find(positional)
-	return err == nil && (len(args) == 0 || cmd.ValidateArgs(args) == nil)
+	if err != nil || (len(args) > 0 && cmd.ValidateArgs(args) != nil) {
+		return ":4"
+	}
+
+	// Cobra stops completing after help, but help also supports JSON.
+	if helpSeen && !jsonSeen && strings.HasPrefix(current, "-") && strings.HasPrefix("--json", current) {
+		return "--json\n:4"
+	}
+
+	return ""
 }
