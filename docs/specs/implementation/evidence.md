@@ -134,9 +134,23 @@ type Blocker struct {
 
 ### Field selection
 
-Keep one `Merge` for the head and base under evaluation. Its fields still have independent coverage. A queue gap leaves `QueueState` unknown and does not invalidate a verified conflict. A clean comparison alone cannot establish readiness. Omit `Merge` when none of its fields are known. An absent record leaves every merge field unknown unless its signal is explicitly inapplicable. For an open PR, `Draft` belongs to lifecycle coverage even if readiness is unavailable.
+Keep one `Merge` for the head and base under evaluation. Its fields still have independent coverage. A gap in membership evidence leaves `QueueState` unknown and does not invalidate a verified conflict. A clean comparison alone cannot establish readiness. Omit `Merge` when none of its fields are known. An absent record leaves every merge field unknown unless its signal is explicitly inapplicable. For an open PR, `Draft` belongs to lifecycle coverage even if readiness is unavailable.
 
 The existing `Build` covers both checks and workflow jobs. A requirement can exist without a run, and a gate can clear before its job starts. Keep those separate. Keep `Supersedes` because a stable check ID alone cannot prove which attempt replaced a failure. Derive counts and display summaries locally.
+
+For an open PR, set `Readiness` to `blocked` if a blocker prevents merging, `waiting` if only pending prerequisites remain or `ready` if all requirements pass. If required evidence is missing, leave the field empty, report a readiness gap and keep known blockers.
+
+Use `QueueState` to record membership. Keep `QueueRequired` independent.
+
+| Verified facts | QueueState |
+| --- | --- |
+| The PR is in the queue. | `queued` |
+| The PR is outside the queue and can enter. | `eligible` |
+| The PR is outside the queue and cannot enter. | `ineligible` |
+| The PR is outside the queue. Eligibility is unverified. | `not_queued` |
+| Membership is unknown. | Empty string |
+
+Report a queue gap for missing applicable facts. Keep verified facts even when coverage is partial. An initial absence or a change in eligibility does not prove removal. [Tracking](tracking.md) compares verified membership with prior observations and checks whether the PR merged.
 
 ### Signal mapping
 
@@ -151,7 +165,7 @@ The existing `Build` covers both checks and workflow jobs. A requirement can exi
 | [FR-014](../../prds/001-unfinished.md#fr-014) `labels` | Compare the verified set by ID. Report additions only. A label name never establishes a blocker. |
 | [FR-015](../../prds/001-unfinished.md#fr-015) `checks` | Use build kinds `check` and `status`. Represent an expected missing check explicitly. Separate PR head and merge group targets. |
 | [FR-016](../../prds/001-unfinished.md#fr-016) `workflows` | Use `workflow` and `job`. Link a job to its run and, when verified, to its check. Preserve attempts and conclusions. |
-| [FR-017](../../prds/001-unfinished.md#fr-017) `gates` | Identify the approval type and exact run or job. Authorization can clear a gate while execution remains queued. |
+| [FR-017](../../prds/001-unfinished.md#fr-017) `gates` | Identify the approval type and exact run or job. If the target is unverified, omit that gate and report a `gates` gap. Never substitute a zero `BuildKey`. Authorization can clear a gate while execution remains queued. |
 | [FR-018](../../prds/001-unfinished.md#fr-018) `freshness` | Compare both commits and the actual target. Record lag separately from mandatory updates and rebases. |
 | [FR-019](../../prds/001-unfinished.md#fr-019) `conflicts` | Use the same head and base pair as the branch comparison. A clean comparison alone cannot establish readiness. |
 | [FR-020](../../prds/001-unfinished.md#fr-020) `readiness` | Preserve concurrent blockers. A missing check blocker carries only `Requirement` as its identity. An execution blocker carries only `Build`. Other blockers use the scoped `ResourceID`. Report unknown readiness if required evidence is missing. |
