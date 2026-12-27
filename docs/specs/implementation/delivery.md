@@ -31,29 +31,29 @@ Read **After** as a dependency on verified work. During initial setup use separa
 
 ### F02 — Review changes safely
 
-[Startup](startup.md) [Tests](testing.md) · [DEC-013](../../decisions/013-testing-strategy.md) [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md)
+[Startup](startup.md) [Tests](testing.md) · [DEC-013](../../decisions/013-testing-strategy.md) [DEC-014](../../decisions/014-maintainability.md)
 
 **S13** · As a maintainer, I can verify repository access, contributor guidance and merge controls before accepting changes.
 
-[Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md)
+[Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md)
 
 | Task | After | Owner and change | Proof | Spec and ADRs |
 | --- | --- | --- | --- | --- |
-| H01 | R01 | Maintainer · Reconcile repository files and settings against the audit. | List every gap, owner and disposition. Distinguish unknown from absent. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| H02 | H01 | Docs · Add the Apache License 2.0 text in LICENSE. | Check project and asset rights separately. Block public use if unresolved. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| H03 | H01 | Docs · Define private reporting in SECURITY.md. | Confirm the channel reaches the maintainer without a public issue. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| H04 | H01 | Admin · Confirm or create the authorized repository with restricted initial access. | Read back owner, visibility, default branch and merge defaults. Stop on ambiguous identity. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| H05 | H04 | Admin · Restrict Actions permissions and review fork policy. | Verify untrusted jobs lack write access and secrets before hosted runs. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| H06 | H05 | Admin · Stage main protection and rulesets before merge. | Verify exact job sources, human review and bypasses. Check actual enforcement once jobs exist. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| H07 | B01, H12 | CI · Add Codecov reporting for the tested revision. | Match the report to the commit. Force an upload failure. Report it visibly without changing the three required job results. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| H08 | B07, H06 | Admin · Enable Copilot for the authorized repository. | Record a delivered advisory review on the intended PR. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| H09 | B08, H06 | Admin · Enable CodeRabbit independently. | Verify access and one review without duplicate requests. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| H10 | B06, H02, H03 | Docs · Write CONTRIBUTING.md. | Reproduce the check and review steps from a clean checkout. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| H11 | H06, C01 and C02 draft | Admin · Require all three Go checks before the module merges. | Prove a missing check or bot-only approval is insufficient. Record all three real passes separately. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| H12 | H05 | Admin · Verify Codecov repository access. | Read back selected repository and permissions. Do not expose tokens. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| H13 | H04, published planning revision | Maintainer · Create and verify the [issue hierarchy](repository.md#delivery-issues) in `madflojo/unfinished`. | Match every feature, story and task ID once. Check parents, dependencies, spec and ADR links. Reconcile completed work. | [Repository](repository.md#delivery-issues) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
+| H01 | R01 | Maintainer · Reconcile repository files and settings against the audit. | List every gap, owner and disposition. Distinguish unknown from absent. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) |
+| H02 | H01 | Docs · Add the Apache License 2.0 text in LICENSE. | Check project and asset rights separately. Block public use if unresolved. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) |
+| H03 | H01 | Docs · Define private reporting in SECURITY.md. | Confirm the channel reaches the maintainer without a public issue. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) |
+| H04 | H01 | Admin · Confirm or create the authorized repository with restricted initial access. | Read back owner, visibility, default branch and merge defaults. Stop on ambiguous identity. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) |
+| H05 | H04 | Admin · Restrict Actions permissions and review fork policy. | Verify untrusted jobs lack write access and secrets before hosted runs. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) |
+| H06 | H05 | Admin · Stage main protection and rulesets before merge. | Verify exact job sources, review rules and bypasses. Check actual enforcement once jobs exist. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) |
+| H07 | B01, H12 | CI · Add Codecov reporting for the tested revision. | Match the report to the commit. Force an upload failure. Report it visibly without changing the three required job results. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) |
+| H08 | B07, H06 | Admin · Enable Copilot for the authorized repository. | Record a delivered advisory review on the intended PR. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) |
+| H09 | B08, H06 | Admin · Enable CodeRabbit independently. | Verify access and one review without duplicate requests. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) |
+| H10 | B06, H02, H03 | Docs · Write CONTRIBUTING.md. | Reproduce the check and review steps from a clean checkout. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) |
+| H11 | H06, C01 and C02 draft | Admin · Require all three Go checks before the module merges. | Prove a missing required check blocks integration. Record all three real passes separately. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) |
+| H12 | H05 | Admin · Verify Codecov repository access. | Read back selected repository and permissions. Do not expose tokens. | [Repository](repository.md) · [DEC-014](../../decisions/014-maintainability.md) |
+| H13 | H04, published planning revision | Maintainer · Create and verify the [issue hierarchy](repository.md#delivery-issues) in `madflojo/unfinished`. | Match every feature, story and task ID once. Check parents, dependencies, spec and ADR links. Reconcile completed work. | [Repository](repository.md#delivery-issues) · [DEC-014](../../decisions/014-maintainability.md) |
 
-H tasks that change GitHub or an external service need separate authorization. Record each settings change as evidence beside the related PR. H02 and H03 precede public release. H05 precedes hosted execution. R01 as a prerequisite means the local draft for H01. H06 verifies Markdown lint and independent review before R01 merges. H11 verifies all three checks on the module PR and again on B01.
+H tasks that change GitHub or an external service need separate authorization. Record each settings change as evidence beside the related PR. H02 and H03 precede public release. H05 precedes hosted execution. R01 as a prerequisite means the local draft for H01. H06 verifies Markdown lint and the applicable review rules before R01 merges. H11 verifies all three checks on the module PR and again on B01.
 
 **S02** · As a contributor, I can tell which check failed and reproduce it locally.
 
@@ -66,16 +66,16 @@ H tasks that change GitHub or an external service need separate authorization. R
 
 **S03** · As a reviewer, I can trace an automated finding to a rule and identify who can approve the PR.
 
-[Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md)
+[Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md)
 
 | Task | After | Owner and change | Proof | Spec and ADRs |
 | --- | --- | --- | --- | --- |
 | B03 | B06 | Docs · Verify the package guidance in B05 and B06. | Trace a direct and indirect violation and distinguish valid wiring in the executable. | [Delivery](delivery.md#review-tools) [Layout](project-layout.md) · [DEC-010](../../decisions/010-project-layout.md) [DEC-014](../../decisions/014-maintainability.md) |
-| B04 | B01 | CI · Add daily Dependabot checks for Go modules and Actions. | Validate both entries. An update requires the same reviews as a code PR. | [Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| B05 | B01 | Docs · Write `AGENTS.md` with package ownership and local commands. | Run each command from a clean checkout. | [Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| B06 | B05 | Docs · Add `REVIEW.md` and link it from the agent guide. | An independent reader can reproduce a finding and identify who approves. | [Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| B07 | B06 | Tools · Add Copilot review instructions. | Compare a sample finding to the checklist. It cannot count as human approval. | [Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
-| B08 | B06 | Tools · Configure CodeRabbit guidance separately. | Apply the same sample and check that the recommendation stays advisory. | [Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) [DEC-015](../../decisions/015-review-authority.md) |
+| B04 | B01 | CI · Add daily Dependabot checks for Go modules and Actions. | Validate both entries. An update requires the same reviews as a code PR. | [Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) |
+| B05 | B01 | Docs · Write `AGENTS.md` with package ownership and local commands. | Run each command from a clean checkout. | [Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) |
+| B06 | B05 | Docs · Add `REVIEW.md` and link it from the agent guide. | An independent reader can reproduce a finding and identify who approves. | [Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) |
+| B07 | B06 | Tools · Add Copilot review instructions. | Compare a sample finding to the checklist. Verify that advice does not grant merge authority. | [Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) |
+| B08 | B06 | Tools · Configure CodeRabbit guidance separately. | Apply the same sample and check that the recommendation stays advisory. | [Delivery](delivery.md#review-tools) · [DEC-014](../../decisions/014-maintainability.md) |
 
 ### F03 — Run the first command
 
@@ -256,4 +256,4 @@ Use [package and executable tests](testing.md) where applicable. Exercise both s
 
 ## Rollout and recovery
 
-After [initial setup](startup.md#rollout-and-recovery), propose one PR per file-changing task. Require [all three checks](../../decisions/014-maintainability.md) and [independent human review](../../decisions/015-review-authority.md). Keep automatic merge off. If a change fails after integration, pause dependent work and restore the last verified behavior. For registry changes, verify data compatibility before reverting binaries. Preserve pending work and history.
+After [initial setup](startup.md#rollout-and-recovery), propose one PR per file-changing task. Require [all three checks](../../decisions/014-maintainability.md) and satisfy live review rules. Keep automatic merge off. If a change fails after integration, pause dependent work and restore the last verified behavior. For registry changes, verify data compatibility before reverting binaries. Preserve pending work and history.

@@ -2,4 +2,4 @@
 
 Read and apply [REVIEW.md](../REVIEW.md) before reviewing a pull request.
 If you cannot access the guide, report that limitation.
-Copilot provides advice. Follow the [human review policy](../AGENTS.md#review-and-authority).
+Copilot provides advice. Follow the [review and authority guidance](../AGENTS.md#review-and-authority).
