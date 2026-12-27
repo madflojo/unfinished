@@ -70,10 +70,10 @@ Check the version formatter in Go. Exercise the installed binary with and withou
 
 ## Rollout and recovery
 
-1. Prepare R01 locally. Before opening it, verify the [repository and Actions permissions](repository.md#github-configuration). Require `markdown-lint` and independent human review before its merge. Confirm the result came from the intended workflow on the reviewed revision.
+1. Prepare R01 locally. Before opening it, verify the [repository and Actions permissions](repository.md#github-configuration). Require `markdown-lint` and satisfy live review rules before its merge. Confirm the result came from the intended workflow on the reviewed revision.
 2. Add C01 and C02 with the module, Makefile and documentation-only Go file. Run the workflows on all PRs and pushes to main. Check syntax and command failures locally.
 3. Before merging the module, verify `lint-linux`, `tests-linux` and `tests-macos` on that revision and require them in the effective rules. Keep Markdown lint running. The [three Go checks](../../decisions/014-maintainability.md) remain mandatory for all later PRs.
-4. If a required result is missing or broken, stop and repair the workflow. Preserve the previous protections until replacement checks are verified. Never bypass [human review](../../decisions/015-review-authority.md) or enable automatic merge.
+4. If a required result is missing or broken, stop and repair the workflow. Preserve the previous protections until replacement checks are verified. Preserve applicable review rules and keep automatic merge off.
 
 ## Keep the README current
 

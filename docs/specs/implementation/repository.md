@@ -11,7 +11,7 @@ owner: "Unfinished project owner"
 
 Use [the delivery map](delivery.md) to assign one change at a time. A contributor should be able to find the license, reproduce checks and request review. A maintainer should be able to prove which protections apply to the revision under review.
 
-[DEC-014](../../decisions/014-maintainability.md) requires Markdown lint during setup and three successful Go jobs from the first Go change. [DEC-015](../../decisions/015-review-authority.md) requires independent human review. Neither a reference project nor a bot can relax those requirements. Repository creation, external configuration, publication and merges need separate authorization.
+[DEC-014](../../decisions/014-maintainability.md) requires Markdown lint during setup and three successful Go jobs from the first Go change. Honor the live review rules. Repository creation, external configuration, publication and merges need separate authorization.
 
 ## Reference audit
 
@@ -27,7 +27,7 @@ The read-only GitHub audit compared the main branch of [Testlazy](https://github
 | Codecov status on sampled main commit | None returned | Patch and project | Patch and project |
 | Root codecov.yml | Absent | Absent | Present |
 
-All three were public with issues enabled, wikis disabled, automatic branch deletion enabled, automatic merge disabled and all three merge methods available. Each had a README, LICENSE, Makefile, ignore file, module, changelog, commit lint, Dependabot and Release Please files. Only Testlazy had a separate commit convention guide. Each allowed Actions to approve pull requests. The proposed baseline uses read-only jobs and independent human review. Keep [GoReleaser](../../decisions/012-distribution.md) for packaging. Decide version management separately.
+All three were public with issues enabled, wikis disabled, automatic branch deletion enabled, automatic merge disabled and all three merge methods available. Each had a README, LICENSE, Makefile, ignore file, module, changelog, commit lint, Dependabot and Release Please files. Only Testlazy had a separate commit convention guide. Each allowed Actions to approve pull requests. The proposed baseline uses read-only jobs. Keep [GoReleaser](../../decisions/012-distribution.md) for packaging. Decide version management separately.
 
 A missing status does not establish that an app is absent. CodeRabbit installation, actual review delivery, and ruleset bypasses still need verification. The lookup for `madflojo/unfinished` returned 404. Verify the account and visibility before creating anything. The local checkout has no remote at the time of this audit.
 
@@ -58,7 +58,7 @@ Before each change, record the current value, desired value, rationale, scope an
 
 ## Behavior and invariants
 
-Stage protections before allowing normal contributions. Follow the [first merge procedure](startup.md#rollout-and-recovery). Do not bootstrap by accepting empty checks. Require `markdown-lint` during setup. Starting with the first Go change, require `lint-linux`, `tests-linux` and `tests-macos` from their intended sources. Confirm an eligible independent reviewer is available. A numeric approval count alone cannot prove that a human reviewed the change.
+Stage protections before allowing normal contributions. Follow the [first merge procedure](startup.md#rollout-and-recovery). Do not bootstrap by accepting empty checks. Require `markdown-lint` during setup. Starting with the first Go change, require `lint-linux`, `tests-linux` and `tests-macos` from their intended sources. Verify who can satisfy the effective review rules.
 
 ## Failure cases
 
