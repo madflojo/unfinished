@@ -32,13 +32,21 @@ func sessionID(ctx context.Context, tx *sql.Tx, platform, native string) (string
 		}
 	}
 
-	u, err := uuid.NewRandom()
+	id, err := newID()
 	if err != nil {
 		return "", err
 	}
-	id := base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(u[:])
+
 	if _, err := tx.ExecContext(ctx, "INSERT INTO sessions (id, platform, native) VALUES (?, ?, nullif(?, ''))", id, platform, native); err != nil {
 		return "", err
 	}
 	return id, nil
+}
+
+func newID() (string, error) {
+	u, err := uuid.NewRandom()
+	if err != nil {
+		return "", err
+	}
+	return base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(u[:]), nil
 }
