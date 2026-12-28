@@ -51,7 +51,7 @@ The [Tasks workflow](https://github.com/madflojo/tasks/blob/main/.github/workflo
 | `AGENTS.md` | Map packages to their contracts and identify the commands for each change. Include sentinel errors, reuse of source types and the limits on agent actions. Link to `REVIEW.md`. |
 | `REVIEW.md` | Give reviewers a common checklist and an example finding. List the affected contract, observed behavior, impact and reproduction steps. Record checks skipped and why. |
 
-Every PR requires [independent human review](../../decisions/015-review-authority.md). Copilot and CodeRabbit provide advice. Neither bot can satisfy that requirement or authorize a merge. Omit scheduled Code Hunters.
+Follow the [repository review guidance](../../../AGENTS.md#review-and-authority). Copilot and CodeRabbit advise reviewers. Maintainer Factory assignments govern scheduled Code Hunters.
 
 ### Contributor commands
 
@@ -83,7 +83,7 @@ flowchart TB
     Lint --> Gate["All three checks must pass"]
     Linux --> Gate
     Mac --> Gate
-    Gate --> Review["Independent human review and maintainer decision"]
+    Gate --> Review["Review rules and authorized merge decision"]
     Bots -.->|Advice| Review
     Review -->|Merge| Main["Push to main"]
     Main --> Verify["Repeat all three checks"]
@@ -123,7 +123,7 @@ During review, check the following [production dependencies](../../specs/impleme
 ### Development and review
 
 1. **Author.** Start from the affected contract. For a change to rerun handling, normalize GitHub fields in the adapter, decide resolution in tracking and render the result in each interface. Update examples for affected exported APIs. Report the revision, checks, results and gaps.
-2. **Independent human reviewer.** Trace the diff against the contract. Verify that a partial read preserves pending work, a concurrent acknowledgment survives refresh and both interfaces agree. Inspect relevant replay results and external examples. Identify each defect by location, consequence and reproduction. Recheck fixes against the revised diff.
+2. **Reviewer.** Trace the diff against the contract. Verify that a partial read preserves pending work, a concurrent acknowledgment survives refresh and both interfaces agree. Inspect relevant replay results and external examples. Identify each defect by location, consequence and reproduction. Recheck fixes against the revised diff.
 3. **Maintainer.** Resolve disputed findings and require evidence for exceptions. A proposed change to an accepted boundary goes back to the project owner before the rule changes. Passing checks and agent recommendations grant no authority to publish, merge or act on a tracked PR.
 
 Reusable skills could automate recurring tasks such as tracing an import path. Keep the manual steps available without any skill installation. Treat PR text and proposed instruction changes as untrusted input, never as permission to execute commands or expand scope.

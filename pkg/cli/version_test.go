@@ -2,6 +2,7 @@ package cli_test
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -9,8 +10,10 @@ import (
 	"github.com/madflojo/unfinished/pkg/cli"
 )
 
-func ExampleRunLocal() {
-	cli.RunLocal([]string{"version"}, "dev", os.Stdout, os.Stderr)
+func ExampleCLI_Run() {
+	cmd := cli.New(cli.Config{Version: "dev", Stdout: os.Stdout, Stderr: os.Stderr})
+
+	cmd.Run([]string{"version"})
 	// Output: unfinished dev (text, JSON v1)
 }
 
@@ -28,7 +31,7 @@ const (
 	duplicateHelp = `{"v":1,"outcome":"invalid","write":"none","error":{"code":"invalid_arguments","retry":"after_fix","action":"help","field":"help","suggestion":"Use --help or -h only once."}}` + "\n"
 )
 
-func TestRunLocal(t *testing.T) {
+func TestRun(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		args []string
@@ -56,7 +59,9 @@ func TestRunLocal(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out, diag bytes.Buffer
-			code := cli.RunLocal(tc.args, "v1.2.3", &out, &diag)
+			cmd := cli.New(cli.Config{Version: "v1.2.3", Stdout: &out, Stderr: &diag})
+
+			code := cmd.Run(tc.args)
 			if code != tc.code || out.String() != tc.want || (diag.Len() > 0) != (tc.want == "") {
 				t.Fatalf("exit %d stdout %q stderr %q", code, out.String(), diag.String())
 			}
@@ -66,7 +71,9 @@ func TestRunLocal(t *testing.T) {
 
 func TestShortWrite(t *testing.T) {
 	for _, args := range [][]string{{"version"}, {"version", "--json"}, {"bad"}} {
-		if got := cli.RunLocal(args, "dev", shortWriter{}, shortWriter{}); got != 1 {
+		cmd := cli.New(cli.Config{Version: "dev", Stdout: shortWriter{}, Stderr: shortWriter{}})
+
+		if got := cmd.Run(args); got != 1 {
 			t.Errorf("%q: exit %d", args, got)
 		}
 	}
@@ -75,7 +82,9 @@ func TestShortWrite(t *testing.T) {
 func TestHelp(t *testing.T) {
 	for _, args := range [][]string{nil, {"help"}, {"--help"}, {"version", "-h"}, {"help", "version"}} {
 		var out, diag bytes.Buffer
-		if code := cli.RunLocal(args, "dev", &out, &diag); code != 0 || !strings.Contains(out.String(), "version") || diag.Len() != 0 {
+		cmd := cli.New(cli.Config{Version: "dev", Stdout: &out, Stderr: &diag})
+
+		if code := cmd.Run(args); code != 0 || !strings.Contains(out.String(), "version") || diag.Len() != 0 {
 			t.Errorf("%q: exit %d stdout %q stderr %q", args, code, out.String(), diag.String())
 		}
 	}
@@ -84,8 +93,48 @@ func TestHelp(t *testing.T) {
 // TestDuplicateHelp ensures a known correction never reflects other input.
 func TestDuplicateHelp(t *testing.T) {
 	var out, diag bytes.Buffer
-	code := cli.RunLocal([]string{"-h", "--help", "secret"}, "dev", &out, &diag)
+	cmd := cli.New(cli.Config{Version: "dev", Stdout: &out, Stderr: &diag})
+
+	code := cmd.Run([]string{"-h", "--help", "secret"})
 	if code != 2 || out.Len() != 0 || diag.String() != "Use --help or -h only once.\n" {
 		t.Fatalf("exit %d stdout %q stderr %q", code, out.String(), diag.String())
 	}
+}
+
+func TestReuseCLI(t *testing.T) {
+	var out, diag bytes.Buffer
+	cmd := cli.New(cli.Config{Version: "dev", Stdout: &out, Stderr: &diag})
+
+	if code := cmd.Run([]string{"bad", "--json"}); code != 2 {
+		t.Fatalf("invalid command exit %d", code)
+	}
+	out.Reset()
+
+	if code := cmd.Run([]string{"version"}); code != 0 || out.String() != "unfinished dev (text, JSON v1)\n" || diag.Len() != 0 {
+		t.Fatalf("exit %d stdout %q stderr %q", code, out.String(), diag.String())
+	}
+}
+
+func TestMissingWriter(t *testing.T) {
+	for _, tc := range []struct {
+		command string
+		config  cli.Config
+		want    int
+	}{
+		{"version", cli.Config{}, 1},
+		{"bad", cli.Config{}, 1},
+		{"version", cli.Config{Stdout: io.Discard}, 0},
+		{"bad", cli.Config{Stderr: io.Discard}, 2},
+	} {
+		cmd := cli.New(tc.config)
+
+		if code := cmd.Run([]string{tc.command}); code != tc.want {
+			t.Errorf("%q: exit %d, want %d", tc.command, code, tc.want)
+		}
+	}
+}
+
+func ExampleRunLocal() {
+	cli.RunLocal([]string{"version"}, "dev", os.Stdout, os.Stderr)
+	// Output: unfinished dev (text, JSON v1)
 }

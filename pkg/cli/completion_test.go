@@ -40,7 +40,9 @@ func TestSuggestions(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var out, diag bytes.Buffer
 
-			code := cli.RunLocal(append([]string{"__completeNoDesc"}, tc.words...), "dev", &out, &diag)
+			cmd := cli.New(cli.Config{Version: "dev", Stdout: &out, Stderr: &diag})
+
+			code := cmd.Run(append([]string{"__completeNoDesc"}, tc.words...))
 
 			want := tc.want
 			if want != "" {

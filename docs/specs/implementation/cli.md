@@ -9,7 +9,7 @@ owner: "Unfinished project owner"
 
 ## Scope and inputs
 
-This draft defines how a Go caller runs one Unfinished command through `pkg/cli`. The adapter translates arguments into an application request, writes the response and returns an exit status. The executable selects the interface and owns process termination. No Go implementation exists yet.
+This draft defines how a Go caller runs one Unfinished command through `pkg/cli`. The adapter translates arguments into an application request, writes the response and returns an exit status. The executable selects the interface and owns process termination. Help, version and completion run locally. Application-backed commands are planned.
 
 - [PRD-001](../../prds/001-unfinished.md#fr-034) requires structured results, predictable exits and safe interruption. [FR-040](../../prds/001-unfinished.md#fr-040) covers completion.
 - [DEC-007](../../decisions/007-cli-and-terminal.md) selects Cobra. [DEC-010](../../decisions/010-project-layout.md) places it in the [CLI package](project-layout.md#implementation-map).
@@ -56,13 +56,22 @@ The callback replaces the latest progress snapshot without waiting on a writer. 
 
 ## Package, class, and method interfaces
 
-Proposed entry point in `pkg/cli`
+Create one CLI and pass each command without the executable name.
 
 ```go
-func Run(ctx context.Context, args []string, out, diagnostics io.Writer, runner app.Runner) int
+cmd := cli.New(cli.Config{Version: version, Stdout: out, Stderr: diagnostics})
+code := cmd.Run([]string{"version"})
 ```
 
-Pass a non-nil context, two separate writable streams and a non-nil runner. Omit the executable name. `Run` never reads stdin, closes streams, mutates the caller’s arguments or exits the process. Concurrent calls require independent streams and a runner safe for concurrent use.
+`New` copies the configuration. Each call to `Run` starts with fresh flags.
+The caller owns both writers. A missing writer returns exit 1 when the command
+needs that stream. Concurrent calls require concurrency-safe writers.
+`RunLocal` remains available for existing callers.
+
+Local commands need no registry, network connection or application runner.
+When adding application commands, connect the runner and cancellation context
+without initializing those dependencies for local commands.
+`Run` never reads stdin, closes streams, changes the caller’s arguments or exits the process.
 
 For terminal progress, the executable may supply a diagnostics writer with these additional methods. Ordinary writers get plain, noninteractive output.
 
@@ -94,7 +103,7 @@ Use an external `cli_test` example, a recording runner and separate buffers. Run
 
 | Scenario | Expected evidence |
 | --- | --- |
-| Call `cli.Run(ctx, []string{"status", "--offline", "--json"}, &out, &diagnostics, runner)` with a saved gap. | One offline request, one decodable object with a gap, empty diagnostics and exit 3. |
+| Run `status --offline --json` through the planned adapter with a saved gap. | One offline request, one decodable object with a gap, empty diagnostics and exit 3. |
 | Run `status --bad --json`, then `--json status --bad` and `status --limit 1 --limit 2`. | Exit 2 each time. Both JSON errors decode. No runner call or leaked flags between calls. |
 | Run help and completion with a runner that fails the test if called. | Local output only. Compare all four shells with [IMPL-001 fixtures](cli-contract.md#verification). |
 | Replay the [mixed check](cli-contract.md#default-status-summary) in text and JSON. | Same coverage, IDs and exit 3. No active terminal escapes from supplied data. |

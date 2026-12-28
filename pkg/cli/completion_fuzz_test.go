@@ -17,7 +17,9 @@ func FuzzCompletion(f *testing.F) {
 	f.Fuzz(func(t *testing.T, word string) {
 		var out, diag bytes.Buffer
 
-		code := cli.RunLocal([]string{"__completeNoDesc", word, "--"}, "dev", &out, &diag)
+		cmd := cli.New(cli.Config{Version: "dev", Stdout: &out, Stderr: &diag})
+
+		code := cmd.Run([]string{"__completeNoDesc", word, "--"})
 
 		if code != 0 || diag.Len() != 0 || !strings.HasSuffix(out.String(), ":4\n") {
 			t.Fatalf("exit %d stdout %q stderr %q", code, out.String(), diag.String())

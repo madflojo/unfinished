@@ -99,6 +99,6 @@ on Linux or Windows.
 
 Use the [review checklist](REVIEW.md) to verify findings and report gaps.
 
-Every PR needs [independent human review](docs/decisions/015-review-authority.md).
-Copilot and CodeRabbit advise reviewers. Passing checks and bot reviews grant
-no permission to publish, merge or act on a tracked pull request.
+Follow the repository's live review rules and [required checks](docs/decisions/014-maintainability.md).
+Copilot and CodeRabbit advise reviewers. Use the permissions assigned for
+any publish, merge or other write.

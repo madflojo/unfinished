@@ -1,9 +1,7 @@
-// Package cli handles Unfinished's command line and process output.
 package cli
 
 import (
 	"bytes"
-	"encoding/json"
 	"io"
 	"strings"
 
@@ -47,60 +45,6 @@ func invalidArguments(field, suggestion string) *problem {
 		Field:      field,
 		Suggestion: suggestion,
 	}
-}
-
-// RunLocal handles version, completion and help without opening a registry. Pass arguments
-// without the program name. It returns 0 on success, 1 on output failure,
-// or 2 for invalid arguments. The caller owns both streams.
-func RunLocal(args []string, build string, out, diagnostics io.Writer) int {
-	// The shell passes the unfinished command line as data. Even --json
-	// belongs to that line and must not change the completion protocol.
-	if len(args) > 1 && args[0] == cobra.ShellCompNoDescRequestCmd {
-		text, ok := execute(args, build)
-		if !ok {
-			return 2
-		}
-
-		return emit(out, []byte(text+"\n"), 0)
-	}
-
-	jsonMode, issue := outputMode(args)
-	result := response{V: 1, Outcome: "ok", Write: "none"}
-	if issue == nil {
-		text, valid := execute(args, build)
-		if valid {
-			result.Text = text
-		} else {
-			issue = invalidArguments("", "")
-		}
-	}
-
-	code := 0
-	if issue != nil {
-		code = 2
-		result.Outcome = "invalid"
-		result.Error = issue
-	}
-
-	if jsonMode {
-		data, err := json.Marshal(result)
-		if err != nil {
-			return 1
-		}
-
-		return emit(out, append(data, '\n'), code)
-	}
-
-	if issue != nil {
-		message := issue.Suggestion
-		if message == "" {
-			message = "Invalid arguments. Run unfinished --help."
-		}
-
-		return emit(diagnostics, []byte(message+"\n"), code)
-	}
-
-	return emit(out, []byte(result.Text+"\n"), code)
 }
 
 // outputMode scans through the first separator so a later --json still selects
@@ -237,6 +181,10 @@ func execute(args []string, build string) (string, bool) {
 // emit writes once. A failed or short write takes precedence over the command
 // status because the caller may have received an incomplete result.
 func emit(w io.Writer, data []byte, code int) int {
+	if w == nil {
+		return 1
+	}
+
 	n, err := w.Write(data)
 	if err != nil || n != len(data) {
 		return 1

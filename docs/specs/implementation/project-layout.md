@@ -11,7 +11,7 @@ owner: "Unfinished project owner"
 
 Build one executable from the module root. Put the reusable packages under `pkg/`. An external program must be able to evaluate a change without starting Unfinished, contacting GitHub or opening SQLite.
 
-The owner approved [option A.2](../../proposals/architecture/project-layout.md#option-a2) in [DEC-010](../../decisions/010-project-layout.md). Package APIs remain under review. This draft maps the [approved components](../../../architecture/approved/transaction.calm.json) to Go packages. It preserves the [CLI contract](cli-contract.md), [terminal boundary](../../decisions/007-cli-and-terminal.md) and [transaction rules](../../decisions/009-transaction-boundary.md). No Go implementation exists yet.
+The owner approved [option A.2](../../proposals/architecture/project-layout.md#option-a2) in [DEC-010](../../decisions/010-project-layout.md). Package APIs remain under review. This draft maps the [approved components](../../../architecture/approved/transaction.calm.json) to Go packages. It preserves the [CLI contract](cli-contract.md), [terminal boundary](../../decisions/007-cli-and-terminal.md) and [transaction rules](../../decisions/009-transaction-boundary.md). The executable and local CLI commands are implemented.
 
 ## Implementation map
 
@@ -81,7 +81,7 @@ Each major package owns a separate implementation specification. Define its expo
 | Package or symbol | Declaration or contract | Caller guarantee |
 | --- | --- | --- |
 | Root | `package main` with `func main()` | Wires dependencies and owns process lifetime. |
-| `pkg/cli.Run` | [Proposed CLI entry point](cli-contract.md#package-class-and-method-interfaces) | Takes the argument list and writers. Returns an exit status. |
+| `cli.New` and `(*CLI).Run` | [CLI entry point](cli-contract.md#package-class-and-method-interfaces) | Configure the version and writers once. Each invocation returns an exit status. |
 | `pkg/app` | [Runner.Execute, Request and Result](cli-contract.md#package-class-and-method-interfaces) | Shares typed operations across interfaces. The registry can import application contracts. The source adapter needs no application dependency. |
 | `pkg/tracking` | Export tracking state, change and objective types with deterministic evaluation functions. | Reuse the [source types](source.md#package-class-and-method-interfaces) for references, work items and evidence. |
 | `pkg/source/github`, `pkg/registry`, `pkg/tui` | Export constructors for the reader, store and terminal model as their operations land. | Callers supply dependencies. No package starts work at import time. |

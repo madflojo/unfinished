@@ -11,8 +11,10 @@ import (
 func BenchmarkCompleteFlag(b *testing.B) {
 	args := []string{"__completeNoDesc", "version", "--j"}
 
+	cmd := cli.New(cli.Config{Version: "dev", Stdout: io.Discard, Stderr: io.Discard})
+
 	for b.Loop() {
-		if code := cli.RunLocal(args, "dev", io.Discard, io.Discard); code != 0 {
+		if code := cmd.Run(args); code != 0 {
 			b.Fatal(code)
 		}
 	}
