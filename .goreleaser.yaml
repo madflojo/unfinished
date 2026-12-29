@@ -18,6 +18,17 @@ archives:
         formats: [zip]
     files: [LICENSE, README.md]
 
+nfpms:
+  - formats: [deb]
+    file_name_template: "{{ .ProjectName }}_{{ .Version }}_linux_{{ .Arch }}"
+    maintainer: Unfinished <1731256+madflojo@users.noreply.github.com>
+    homepage: https://github.com/madflojo/unfinished
+    description: Track GitHub pull requests across coding sessions.
+    license: Apache-2.0
+    contents:
+      - src: LICENSE
+        dst: /usr/share/doc/unfinished/copyright
+
 checksum:
   name_template: checksums.txt
   algorithm: sha256
