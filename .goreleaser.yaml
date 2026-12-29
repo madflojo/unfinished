@@ -29,6 +29,17 @@ nfpms:
       - src: LICENSE
         dst: /usr/share/doc/unfinished/copyright
 
+homebrew_casks:
+  - name: unfinished
+    homepage: https://github.com/madflojo/unfinished
+    description: Track GitHub pull requests across coding sessions
+    url:
+      template: "https://github.com/madflojo/unfinished/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
+    skip_upload: true
+    repository:
+      owner: madflojo
+      name: homebrew-tap
+
 checksum:
   name_template: checksums.txt
   algorithm: sha256
