@@ -40,6 +40,7 @@ jobs:
         shell: bash
         run: |
           version=$(jq -er '.version' metadata.json)
+          tag=$(jq -er '.tag' metadata.json)
           prefix="unfinished_${version}"
           cask=homebrew/Casks/unfinished.rb
           grep -Fq "version \"$version\"" "$cask"
@@ -49,15 +50,31 @@ jobs:
             local sum
             sum=$(sha256sum "$1")
             grep -Fx "$sum" checksums.txt
-            if [[ $1 == *.tar.gz ]]; then
-              grep -Fq "${sum%% *}" "$cask"
-            fi
+          }
+
+          # Read the pinned generator's platform block without executing PR-supplied Ruby.
+          verify_cask() {
+            local platform=$1 cpu=$2 archive=$3 sum block
+            sum=$(sha256sum "$archive")
+            local filename='unfinished_#{version}_'"${archive#"$prefix"_}"
+            block=$(sed -n "/^  on_$platform do$/,/^  end$/ {
+              /^    on_$cpu do$/,/^    end$/p
+            }" "$cask")
+            diff -u <(echo "$block") - <<EOF
+              on_$cpu do
+                sha256 "${sum%% *}"
+                url "https://github.com/madflojo/unfinished/releases/download/$tag/$filename"
+              end
+          EOF
           }
 
           for arch in amd64 arm64; do
+            cpu=intel
+            if [[ $arch == arm64 ]]; then cpu=arm; fi
             for os in darwin linux; do
               archive="${prefix}_${os}_${arch}.tar.gz"
               verify_download "$archive"
+              verify_cask "${os/darwin/macos}" "$cpu" "$archive"
               tar -tzf "$archive" | grep -Fx unfinished
             done
 
