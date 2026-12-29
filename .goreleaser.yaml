@@ -19,7 +19,7 @@ archives:
     files: [LICENSE, README.md]
 
 nfpms:
-  - formats: [deb]
+  - formats: [deb, rpm]
     file_name_template: "{{ .ProjectName }}_{{ .Version }}_linux_{{ .Arch }}"
     maintainer: Unfinished <1731256+madflojo@users.noreply.github.com>
     homepage: https://github.com/madflojo/unfinished
