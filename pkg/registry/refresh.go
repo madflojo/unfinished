@@ -36,7 +36,8 @@ type refresh struct {
 
 // saveRefresh runs inside the caller's immediate transaction after tracking
 // evaluates the locked state. Roll back on any error. IDs are provisional
-// until commit. A partial attempt replaces only the previous partial result.
+// until commit. Every saved attempt advances the revision so a delayed read
+// cannot replace a committed diagnostic. Only complete reads set the baseline.
 func saveRefresh(ctx context.Context, tx *sql.Tx, r refresh) ([]string, error) {
 	var revision int64
 	var ref source.Ref
@@ -82,12 +83,11 @@ func saveRefresh(ctx context.Context, tx *sql.Tx, r refresh) ([]string, error) {
 		attempt = data
 	} else {
 		baseline = data
-		revision++
 	}
 
 	_, err = tx.ExecContext(ctx, `INSERT INTO observations(item,revision,resource,baseline,partial) VALUES(?,?,?,?,?)
  ON CONFLICT(item) DO UPDATE SET revision=excluded.revision,resource=excluded.resource,
- baseline=coalesce(excluded.baseline,observations.baseline),partial=excluded.partial`, r.item, revision, resource, baseline, attempt)
+ baseline=coalesce(excluded.baseline,observations.baseline),partial=excluded.partial`, r.item, revision+1, resource, baseline, attempt)
 	if err != nil {
 		return nil, err
 	}

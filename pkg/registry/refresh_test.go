@@ -182,6 +182,10 @@ func TestRefresh(t *testing.T) {
 		want error
 	}{
 		{"stale", func(v *refresh) { v.revision = 0 }, errStaleRefresh},
+		{"delayed partial", func(v *refresh) {
+			*v = partial
+			v.result.Gaps = []source.Gap{{Signal: "item", Code: "denied", Affected: 1}}
+		}, errStaleRefresh},
 		{"wrong ref", func(v *refresh) { v.result.Ref.Key = "other" }, source.ErrInvalidRef},
 		{"wrong resource", func(v *refresh) { v.result.Item = &source.WorkItem{ID: "other"} }, source.ErrInvalidRef},
 		{"partial with changes", func(v *refresh) { v.result = partial.result }, errInvalidRefresh},
@@ -192,7 +196,7 @@ func TestRefresh(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			v := r
-			v.revision = 1
+			v.revision = 2
 			tc.edit(&v)
 
 			tx, err := s.db.Begin()
@@ -213,7 +217,7 @@ func TestRefresh(t *testing.T) {
 
 	pass := passingRerun(r.failures[0])
 	r.result.Evidence.Builds = []source.Build{pass}
-	commitRefresh(t, s, refresh{item: r.item, revision: 1, result: r.result, resolutions: map[source.BuildKey]source.Build{r.failures[0].Key: pass}})
+	commitRefresh(t, s, refresh{item: r.item, revision: 2, result: r.result, resolutions: map[source.BuildKey]source.Build{r.failures[0].Key: pass}})
 	checkSaved(t, s, r, id, nil, &pass)
 }
 
@@ -232,12 +236,13 @@ func TestFirstPartial(t *testing.T) {
 	}
 
 	var attempt []byte
-	err = s.db.QueryRow("SELECT partial FROM observations WHERE item=? AND revision=0 AND baseline IS NULL AND NOT EXISTS(SELECT 1 FROM failures)", r.item).Scan(&attempt)
+	err = s.db.QueryRow("SELECT partial FROM observations WHERE item=? AND revision=1 AND baseline IS NULL AND NOT EXISTS(SELECT 1 FROM failures)", r.item).Scan(&attempt)
 	want, e := json.Marshal(partial)
 	if err != nil || e != nil || !bytes.Equal(attempt, want) {
 		t.Fatalf("first partial: %s %v %v", attempt, err, e)
 	}
 
+	r.revision = 1
 	id := commitRefresh(t, s, r)[0]
 	checkSaved(t, s, r, id, nil, nil)
 }
