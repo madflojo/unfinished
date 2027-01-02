@@ -10,7 +10,7 @@ sessions. Callers decide who acts. PR tracking is still planned.
   [product requirements](docs/prds/001-unfinished.md).
 - To find your task, open the [delivery plan](docs/specs/implementation/delivery.md).
 - To choose a package, use the [ownership table](#where-to-make-a-change)
-  and the [architecture decisions](docs/decisions/).
+  and the [architecture decisions](https://github.com/madflojo/unfinished/tree/main/docs/decisions).
 - Before opening a PR, [check the change](#check-the-change).
 
 Read the task spec and decisions before editing. Keep each PR to one verifiable change.

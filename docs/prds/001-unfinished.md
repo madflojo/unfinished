@@ -13,7 +13,7 @@ Unfinished helps maintainers and coding agents find GitHub pull requests (PRs) t
 
 A caller can check one PR, a repository, a session, a shared objective or all active PRs. Unfinished must show what changed, what still needs attention and which session registered each PR.
 
-Checks run on request. A change that occurs and disappears between checks can go undetected.
+The approved design runs checks on request. See the [proposed session notifications](#fr-051) for optional monitoring. A change that occurs and disappears between checks can go undetected.
 
 ## Problem statement
 
@@ -1252,6 +1252,121 @@ Exercise each case in both output formats. For each source failure, verify unaff
   7. Restore access.
   8. Repeat the test with an unsupported signal instead of an access denial.
   9. Verify the tool does not misdiagnose a credential failure.
+
+## Proposed change — Notify a session about an objective
+
+This amendment is under review in [ARCH-PROP-011](../proposals/architecture/session-notifications.md).
+The approved scope and [DEC-008](../decisions/008-platform-boundary.md) still apply.
+Unfinished would run an optional local server that checks watched objectives
+and sends events directly to the registered sessions. Agents would no longer
+need to spend turns polling or route each change through a coordinator.
+The CLI and TUI would still run on demand without the server.
+
+A developer registers an objective to merge two PRs and leaves the session idle.
+One build fails. The developer wants the original session to hear about
+the failure without spending turns asking whether anything changed.
+When both PRs merge, the session should learn that the objective succeeded.
+An idle Codex session may see a queued notice only when someone resumes it.
+Queueing alone does not guarantee an automatic wake.
+
+### FR-051
+
+**Choose what to watch and who receives notices**
+
+A user must be able to start, inspect and stop a watch for one objective.
+An agent with permission uses the Unfinished skill to register its objective
+and subscribe its own session through the CLI. Reuse the existing Unfinished
+session for the same platform and native session ID. Persist the watch
+across restarts. Repeating the same request must preserve pending notices,
+the delivery history and the remaining allowance without creating a second watch.
+Bind it to one explicitly authorized local platform, account, workspace
+and native session ID. [Session registration](#fr-044) alone grants no
+permission to send messages or run an agent turn.
+
+- Start with two objectives. Watch one. Verify that only its linked PRs
+  enter scheduled checks. Ordinary status and offline inspection still
+  work when the watcher stops.
+- Reject an unknown or mismatched destination. Never choose the last
+  active session. Revoking a watch stops future dispatches and preserves
+  tracking history. Show any attempt already in progress.
+  Race revocation against dispatch. If revocation commits first, send
+  nothing. Otherwise report the attempt as in flight.
+
+### FR-052
+
+**Record one notice per observed transition**
+
+For each watch, record one notice per eligible transition. Delivery can
+remain uncertain. At activation, show current progress and pending work without replaying
+history. For subsequent committed changes, notify the designated session
+when new work needs acknowledgment or the objective becomes complete.
+Use the same rules for changes discovered by manual and scheduled checks.
+
+- Observe one new failure, repeat it and then verify both merges.
+  Expect one failure notice and one completion notice. A partial read
+  cannot establish completion from missing evidence.
+- If access returns after activation, notify for each newly discovered
+  pending item on the first complete read. Do not relabel baseline
+  findings as new GitHub activity.
+- Unlink the only failing PR while all remaining required PRs are merged.
+  Cancel its unsent notice for this watch, keep its global pending work
+  and emit completion once without another GitHub check.
+- Change the failed check while keeping the failure count constant.
+  Expect a new notice for the new actionable change. An informational
+  success alone sends none. A reopened objective can complete again.
+- Suppress unsent notices for work already accepted or resolved and
+  for completion that no longer holds. Keep the original change history.
+  A delivery receipt never acknowledges, resolves or assigns work.
+
+### FR-053
+
+**Show what happened to each notice**
+
+Expose the event ID, destination, attempt state and last error locally.
+Queue notices by default. Distinguish queued messages from completed turns.
+Allow delivery to start a turn only with explicit opt-in and a turn limit
+for that watch. Require separate permission whenever delivery could start a
+turn, consume credits or invoke tools. If the runtime cannot guarantee
+passive delivery, keep a queue-only notice pending.
+Send a fixed instruction to use the Unfinished skill, followed by compact
+JSON with a fixed event category and generated IDs. The skill must check
+the current objective and event before deciding what work is still needed
+and permitted. A notice grants no new permission to act.
+
+When an objective is cleared or expires, expire its unsent notices. Keep
+a local record of any delivery whose outcome is uncertain so the operator
+can reconcile it after cleanup. A retained attempt does not authorize
+another send for an objective that has been removed.
+
+- Deliver a failure notice after the failure has cleared. Verify that
+  the receiving skill finds no current blocker and starts no repair.
+  If the skill cannot verify current state, it must defer action.
+
+- Deliver the same event ID twice while the failure remains active.
+  Verify that the skill does not start a second repair for that event.
+  Repeat with two concurrent copies of a completion notice. At most
+  one turn may act on it. Replaying it after a watch is replaced must
+  have no effect.
+- With delivery settings omitted, verify the notice queues without starting a
+  turn. On a runtime with no passive mode, verify it remains pending.
+- Restart before dispatch and verify that pending work survives.
+  Repeat a completed scan and verify no second dispatch.
+- Clear an objective with one unsent notice and one uncertain delivery.
+  Verify the unsent notice expires and the uncertain attempt remains
+  visible after restart. Repeat for automatic expiry while physical
+  cleanup is delayed. Pause a claimed notice before runtime handoff
+  and verify that expiry or clearing prevents the launch. If handoff
+  happened first and its result is unknown, retain the attempt for
+  reconciliation without starting another dispatch.
+- Lose the receipt after dispatch. Show an uncertain attempt and require
+  explicit reconciliation before resending. Verify the previous sender
+  has stopped. A timeout alone is insufficient. Never silently try another
+  session. Verify that failure leaves status and acknowledgment usable.
+- Limit automatic turns to an allowance the user approves. Exhaust it
+  with repeated changes, restart and verify the remaining notices stay
+  pending until the user renews permission.
+- Include instructions and secrets in a PR comment. Verify that neither
+  reaches the message, process arguments or diagnostics.
 
 ## Example interactions
 
