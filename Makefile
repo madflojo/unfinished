@@ -32,3 +32,13 @@ benchmarks:
 
 format:
 	gofmt -w .
+
+# Stage local archives and packages only. Keep existing output intact.
+.PHONY: snapshot
+snapshot: .goreleaser-version
+	@want=$$(cat .goreleaser-version) && test -n "$$want" && \
+	got=$$(goreleaser --version | awk '/^GitVersion:/ {print $$2}') && test "$$got" = "$$want" || \
+	{ echo "Install GoReleaser OSS $$want to match the project." >&2; exit 1; }
+	@test ! -e dist && test ! -L dist || { echo "Move dist before staging artifacts." >&2; exit 1; }
+	goreleaser check
+	goreleaser release --snapshot
