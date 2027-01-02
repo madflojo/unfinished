@@ -26,6 +26,7 @@
     "docs/proposals/architecture/testing-strategy.md",
     "docs/proposals/architecture/maintainability.md",
     "docs/proposals/architecture/distribution.md",
+    "docs/proposals/architecture/session-notifications.md",
     "docs/specs/implementation/cli-contract.md",
     "docs/specs/implementation/project-layout.md",
     "docs/specs/implementation/source.md",
@@ -41,7 +42,9 @@
     "docs/specs/implementation/startup.md",
     "docs/specs/implementation/repository.md",
     "architecture/README.md",
-    "README.md"
+    "README.md",
+    "AGENTS.md",
+    "REVIEW.md"
   ],
   "snapshots": [
     {
@@ -72,7 +75,7 @@
   "context": "architecture/project-context.json",
   "reviewedContextDigest": "f4bf01b37b79d37135521942b6d66a28811fea6bedfa2491ea5fe2ab2083514e",
   "reviewedContextSources": {
-    "docs/prds/001-unfinished.md": "7a4f8a0fb8565b2afc16bdf81494dfc24e056ffe9dd7ac64956a5622c7d9a425"
+    "docs/prds/001-unfinished.md": "392cf82ccde5ed2c5b8d9fb4e0bb8af1fd9a83484695bb854a9b1244599663d4"
   },
   "sourceFiles": [
     "architecture/candidates/service.calm.json",
@@ -86,7 +89,13 @@
     "docs/assets/alternatives/coordinator.mmd",
     "docs/assets/alternatives/service.mmd",
     "docs/assets/alternatives/embedded.mmd",
-    "docs/assets/alternatives/snapshot.mmd"
+    "docs/assets/alternatives/snapshot.mmd",
+    "architecture/candidates/session-notifications.calm.json",
+    "main.go",
+    "Makefile",
+    "go.mod",
+    ".golangci-lint-version",
+    ".github/workflows/tests.yml"
   ],
   "assets": [
     "docs/assets/unfinished.jpg",

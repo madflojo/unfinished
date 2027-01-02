@@ -10,7 +10,7 @@ sessions. Callers decide who acts. PR tracking is still planned.
   [product requirements](docs/prds/001-unfinished.md).
 - To find your task, open the [delivery plan](docs/specs/implementation/delivery.md).
 - To choose a package, use the [ownership table](#where-to-make-a-change)
-  and the [architecture decisions](docs/decisions/).
+  and the [architecture decisions](https://github.com/madflojo/unfinished/tree/main/docs/decisions).
 - Before opening a PR, [check the change](#check-the-change).
 
 Read the task spec and decisions before editing. Keep each PR to one verifiable change.
@@ -20,6 +20,11 @@ Ask the owner before changing an accepted package boundary.
 
 - Start with the caller and the smallest change that meets the task.
   Reuse existing code or the standard library before adding a dependency.
+- Prefer a constructor when a type needs configuration or dependencies.
+  For example, `cli.New` takes the output streams once and `CLI.Run` reuses them.
+  Keep a useful zero value easy to use.
+- If a helper relies on one type’s state, consider a method on that type.
+  Export it only when a caller outside the package needs it.
 - Separate setup, execution and result checks with blank lines in longer
   functions and tests. Keep an operation next to its error check.
 - Document exported APIs. For private helpers, explain constraints or
