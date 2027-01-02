@@ -127,7 +127,7 @@ func initialize(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
-	_, err = db.ExecContext(ctx, schema+"; "+sessionSchema+"; "+registrationSchema+"; PRAGMA application_id=0x554E4649; PRAGMA user_version=3; INSERT INTO registry VALUES (?)", rand.Text())
+	_, err = db.ExecContext(ctx, schema+"; "+sessionSchema+"; "+registrationSchema+"; "+observationSchema+"; "+failureSchema+"; PRAGMA application_id=0x554E4649; PRAGMA user_version=4; INSERT INTO registry VALUES (?)", rand.Text())
 	if err := errors.Join(err, db.Close()); err != nil {
 		return err
 	}
@@ -168,11 +168,13 @@ func verifyFormat(ctx context.Context, db *sql.DB) error {
 	err := db.QueryRowContext(ctx, `SELECT
  EXISTS (SELECT 1 FROM sqlite_dbpage WHERE pgno=1 AND substr(data,19,2)=x'0101') AND
  (SELECT application_id FROM pragma_application_id) = 0x554E4649 AND
- (SELECT user_version FROM pragma_user_version) = 3 AND
- (SELECT count(*) FROM sqlite_schema WHERE sql IS NOT NULL) = 3 AND
+ (SELECT user_version FROM pragma_user_version) = 4 AND
+ (SELECT count(*) FROM sqlite_schema WHERE sql IS NOT NULL) = 5 AND
  EXISTS (SELECT 1 FROM sqlite_schema WHERE type='table' AND name='registry' AND sql=?) AND
  EXISTS (SELECT 1 FROM sqlite_schema WHERE type='table' AND name='sessions' AND sql=?) AND
- EXISTS (SELECT 1 FROM sqlite_schema WHERE type='table' AND name='registrations' AND sql=?)`, schema, sessionSchema, registrationSchema).Scan(&valid)
+ EXISTS (SELECT 1 FROM sqlite_schema WHERE type='table' AND name='registrations' AND sql=?) AND
+ EXISTS (SELECT 1 FROM sqlite_schema WHERE type='table' AND name='observations' AND sql=?) AND
+ EXISTS (SELECT 1 FROM sqlite_schema WHERE type='table' AND name='failures' AND sql=?)`, schema, sessionSchema, registrationSchema, observationSchema, failureSchema).Scan(&valid)
 	if err != nil {
 		return readError(err)
 	}
