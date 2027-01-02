@@ -15,6 +15,9 @@ Trace a caller through the changed code to the result a user sees.
 - Which caller needs the abstraction today? If two paths implement the same
   rule, check whether they can share it. If they only look alike, find out
   whether they must change together before asking for a shared helper.
+- Does the caller repeat setup that a constructor could handle once?
+  Would a method make it clearer which type owns the behavior?
+  Check who needs the operation before suggesting an export.
 - Can a reader tell who owns the data and handles errors? Check the
   [package boundaries](AGENTS.md#where-to-make-a-change), including indirect
   imports. For example, flag `pkg/app → helper → pkg/source/github` even
