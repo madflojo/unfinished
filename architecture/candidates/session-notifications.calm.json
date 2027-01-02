@@ -17,7 +17,7 @@
       "unique-id": "unfinished",
       "node-type": "system",
       "name": "Unfinished",
-      "description": "Supports on-demand CLI and TUI checks. Its optional local server schedules watches, sends events and records attempts in the same registry."
+      "description": "Supports on-demand CLI and TUI checks. Its optional local server schedules watches, sends notices and records attempts in the same registry. Objective cleanup expires unsent notices and retains uncertain attempts for reconciliation."
     },
     {
       "unique-id": "github",
@@ -29,7 +29,7 @@
       "unique-id": "runtime",
       "node-type": "system",
       "name": "Local agent CLI",
-      "description": "Queues a Codex message or runs an authorized Claude Code turn in the selected session."
+      "description": "Queues notices by default. Starts a turn in a selected session only with explicit opt-in and a remaining turn allowance."
     }
   ],
   "relationships": [

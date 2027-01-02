@@ -19,10 +19,11 @@ The owner selected this direction. Review the delivery permissions and
 retention rules below before changing [DEC-008](../../decisions/008-platform-boundary.md).
 The CLI and TUI continue to work without a server or coordinator.
 
-A notice can mean two different things. Codex can store a message for a
-later turn. Claude Code can resume a conversation and run a turn immediately.
-Require execution consent whenever the runtime might start a turn.
-Reject queue-only requests unless the adapter can guarantee passive delivery.
+Queue notices by default. Codex can store a message for a later turn.
+An adapter may start a turn when the user explicitly opts in and sets a
+turn limit for the watch. Claude Code can resume a conversation and run a
+turn immediately. If the adapter cannot guarantee passive delivery, keep
+a queue-only notice pending.
 
 ## Options at a glance
 
@@ -160,7 +161,7 @@ flowchart TB
     U <--> D[(Local registry)]
     W <-->|Claim and record| D
     W -->|Instruction and JSON| R[Local agent CLI]
-    R -->|Queue or authorized turn| S
+    R -->|Queue by default, turn by opt-in| S
 ```
 
 #### Sequence or interaction view
@@ -179,9 +180,9 @@ sequenceDiagram
     W->>D: Recheck watch and claim one eligible event
     D-->>W: Event ID and authorized destination
     W->>R: Send instruction and JSON outside transaction
-    alt Passive queue
+    alt Passive queue, the default
         R->>R: Queue the event for this session
-    else Authorized turn
+    else Explicit opt-in with allowance remaining
         R->>S: Resume with the event
         S->>U: Check event and current objective via CLI
         U-->>S: Current facts and gaps
@@ -227,17 +228,22 @@ Key it by watch generation and stable transition ID. A new completion
 after reopening has its own ID. Drain pending notices even when every
 PR has stopped monitoring.
 
-A committed claim marks the start of dispatch. In one transaction,
-recheck consent, objective membership, event relevance and remaining turn allowance, then
-reserve any authorized turn. A revocation that commits first prevents
-the claim. A later revocation reports the attempt in flight. A stalled
-worker must recheck cancellation before launch. Do not reclaim another
-worker's attempt just because its deadline elapsed.
+A committed claim reserves the notice and, for a turn, one unit of the
+watch's remaining allowance. At runtime handoff, enforce the current watch
+generation, consent, objective membership, event relevance and retention
+deadline. Order handoff against revocation and objective cleanup. If the
+objective expires or is cleared before handoff, expire the notice without
+invoking the runtime. If handoff wins and its outcome is unknown, retain
+the attempt and any reservation for reconciliation. A worker timeout
+alone cannot release the claim or reservation. Keep delivery pending on
+an adapter that cannot enforce this boundary.
 
 **Register the destination.** The skill uses the CLI to register an objective
 and request a watch under the user's policy. Match the platform and native
 session ID to the Unfinished session. Verify the local account, workspace
 and access to the objective. Reject mismatches even if the UUID matches.
+A new subscription defaults to passive queueing. Record the user's
+explicit opt-in and limit for a subscription that can start turns.
 A repeated subscription preserves the watch generation, baseline and
 remaining allowance. Revocation invalidates the generation. A later
 subscription must obtain fresh permission.
@@ -301,7 +307,7 @@ permission before starting work. This proposal covers PR objectives only.
 | Watch revoked or event obsolete | Recheck before dispatch. Cancel unsent work. Report any in-flight send that can no longer be recalled. |
 | Missing executable or unverifiable recipient | Block delivery. Require explicit repair. Never fall back to a different account or session. |
 | Crash after claiming or timeout after launch | On recovery, mark an abandoned attempt uncertain. Verify the sender stopped and inspect the destination before explicitly releasing or resending. A repeated turn can cost money. |
-| Clear or retention expiry | Never send a reference to removed data. Invalidate affected unsent notices when clearing. Test a stopped watcher past expiry and an uncertain send before selecting a retention policy. |
+| Clear or retention expiry | Expire unsent notices with the objective. Keep uncertain attempts visible for reconciliation after cleanup. Retain the event ID, destination, and attempt state while omitting the removed objective payload. Never resend for a removed objective. Test both cleanup paths with a stopped watcher and a lost receipt. |
 | Machine sleeps | Show stale status. Refresh after waking. Do not invent missed transitions. |
 
 #### Transition and rollback
@@ -349,12 +355,18 @@ A is cheaper when an existing scheduler already handles delivery safely.
 Leaving checks entirely manual preserves the baseline but still requires
 someone to remember the next check.
 
+## Owner decisions
+
+- Queue notices by default. A watch may start turns with explicit opt-in
+  and a user-set limit, once the adapter can enforce those conditions.
+- Expire unsent notices when the objective is cleared or reaches
+  [retention expiry](../../prds/001-unfinished.md#fr-045). Keep uncertain
+  deliveries for reconciliation after cleanup.
+
 ## Open questions and review
 
-| Decision | Owner | Needed before |
+| Question | Owner | Needed before |
 | --- | --- | --- |
-| Should the first version allow explicitly authorized turns or support only queue delivery? | Project owner | Enabling Claude Code or automatic wake |
-| Under [FR-045](../../prds/001-unfinished.md#fr-045), should pending notices expire with the objective or hold cleanup for reconciliation? | Project owner | Designing retention and explicit clear for outstanding attempts |
 | Can each runtime prove the target and enforce its permissions while busy? | Adapter maintainer | Enabling the corresponding mode |
 
 ## Related artifacts

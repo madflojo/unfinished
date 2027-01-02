@@ -1323,13 +1323,20 @@ Use the same rules for changes discovered by manual and scheduled checks.
 **Show what happened to each notice**
 
 Expose the event ID, destination, attempt state and last error locally.
-Distinguish queued messages from completed turns. Require separate
-permission whenever delivery could start a turn, consume credits or
-invoke tools. Reject queue-only requests if passive delivery is uncertain.
+Queue notices by default. Distinguish queued messages from completed turns.
+Allow delivery to start a turn only with explicit opt-in and a turn limit
+for that watch. Require separate permission whenever delivery could start a
+turn, consume credits or invoke tools. If the runtime cannot guarantee
+passive delivery, keep a queue-only notice pending.
 Send a fixed instruction to use the Unfinished skill, followed by compact
 JSON with a fixed event category and generated IDs. The skill must check
 the current objective and event before deciding what work is still needed
 and permitted. A notice grants no new permission to act.
+
+When an objective is cleared or expires, expire its unsent notices. Keep
+a local record of any delivery whose outcome is uncertain so the operator
+can reconcile it after cleanup. A retained attempt does not authorize
+another send for an objective that has been removed.
 
 - Deliver a failure notice after the failure has cleared. Verify that
   the receiving skill finds no current blocker and starts no repair.
@@ -1340,8 +1347,17 @@ and permitted. A notice grants no new permission to act.
   Repeat with two concurrent copies of a completion notice. At most
   one turn may act on it. Replaying it after a watch is replaced must
   have no effect.
+- With delivery settings omitted, verify the notice queues without starting a
+  turn. On a runtime with no passive mode, verify it remains pending.
 - Restart before dispatch and verify that pending work survives.
   Repeat a completed scan and verify no second dispatch.
+- Clear an objective with one unsent notice and one uncertain delivery.
+  Verify the unsent notice expires and the uncertain attempt remains
+  visible after restart. Repeat for automatic expiry while physical
+  cleanup is delayed. Pause a claimed notice before runtime handoff
+  and verify that expiry or clearing prevents the launch. If handoff
+  happened first and its result is unknown, retain the attempt for
+  reconciliation without starting another dispatch.
 - Lose the receipt after dispatch. Show an uncertain attempt and require
   explicit reconciliation before resending. Verify the previous sender
   has stopped. A timeout alone is insufficient. Never silently try another

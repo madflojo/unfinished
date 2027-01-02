@@ -75,7 +75,7 @@
   "context": "architecture/project-context.json",
   "reviewedContextDigest": "f4bf01b37b79d37135521942b6d66a28811fea6bedfa2491ea5fe2ab2083514e",
   "reviewedContextSources": {
-    "docs/prds/001-unfinished.md": "d2a4df50a473f12a5439f482b01d161da027b8f7beff388c82bf22c3c2356646"
+    "docs/prds/001-unfinished.md": "392cf82ccde5ed2c5b8d9fb4e0bb8af1fd9a83484695bb854a9b1244599663d4"
   },
   "sourceFiles": [
     "architecture/candidates/service.calm.json",
